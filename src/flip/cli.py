@@ -2366,13 +2366,17 @@ def import_cmd(src: Path, handle: str | None, into: Path | None,
 @click.option("--root", "roots", multiple=True,
               type=click.Path(exists=True, file_okay=False, path_type=Path),
               help="Directory to scan for notebooks (repeatable) [default: cwd].")
-def index(roots: tuple[Path, ...]) -> None:
-    """Rebuild the per-user registry: scan roots, rewrite $FLIP_HOME/index.jsonl.
+@click.option("--dry-run", is_flag=True,
+              help="Print the scan result without rewriting the per-user registry.")
+def index(roots: tuple[Path, ...], dry_run: bool) -> None:
+    """Scan for notebooks; rebuild the per-user registry unless --dry-run.
 
     One line per notebook (path, slug, kind, status, updated) — dashboards
     and task systems consume this file; flip never reads it back itself.
     """
-    rows = registry.build_index([r.resolve() for r in roots] or [Path.cwd()])
+    resolved_roots = [r.resolve() for r in roots] or [Path.cwd()]
+    rows = (registry.scan_index(resolved_roots) if dry_run
+            else registry.build_index(resolved_roots))
     good = [r for r in rows if "error" not in r]
     for r in good:
         if r.get("workspace"):
@@ -2383,8 +2387,10 @@ def index(roots: tuple[Path, ...]) -> None:
     tail = f" ({skipped} skipped, see stderr)" if skipped else ""
     ws_count = sum(1 for r in good if r.get("workspace"))
     ws_part = f" and {ws_count} workspace(s)" if ws_count else ""
-    click.echo(f"indexed {len(good) - ws_count} notebook(s){ws_part}{tail} → "
-               f"{registry.flip_home() / registry.INDEX}")
+    verb = "found" if dry_run else "indexed"
+    destination = (f"; registry unchanged at {registry.flip_home() / registry.INDEX}"
+                   if dry_run else f" → {registry.flip_home() / registry.INDEX}")
+    click.echo(f"{verb} {len(good) - ws_count} notebook(s){ws_part}{tail}{destination}")
 
 
 @main.command()

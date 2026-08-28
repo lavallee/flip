@@ -150,7 +150,8 @@ accretion with scope verdicts, honest ends, parking, un-stop triggers),
 `flip claim verify C7 --method adversarial|recomputation` (a recorded check
 that also clears the `verified` gate), `flip session start|end`
 (working-episode pages under `sessions/`), `flip profiles` (available kinds,
-incl. `pursuit`), `flip index` (per-user notebook registry),
+incl. `pursuit`), `flip index` (per-user notebook registry; use `--dry-run`
+to inspect without rewriting),
 `flip migrate` (v0.3 → pages, then to the current profile in place),
 `flip export bag|csl|okf|json` (BagIt / CSL JSON / policy-filtered public
 bundle / the `flip-render/1` JSON projection), `flip ws show` (the merged

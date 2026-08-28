@@ -568,6 +568,22 @@ def test_index_defaults_to_cwd(tmp_path, monkeypatch):
     assert "indexed 1 notebook(s)" in result.output
 
 
+def test_index_dry_run_leaves_registry_unchanged(tmp_path, monkeypatch):
+    home = tmp_path / "fliphome"
+    home.mkdir()
+    existing = '{"path":"/kept","slug":"kept"}\n'
+    (home / "index.jsonl").write_text(existing, encoding="utf-8")
+    root = make_notebook(tmp_path / "projects" / "demo")
+    monkeypatch.chdir(root)
+
+    result = invoke(["index", "--dry-run", "--root", str(root.parent)])
+
+    assert result.exit_code == 0, result.output
+    assert "found 1 notebook(s)" in result.output
+    assert "registry unchanged" in result.output
+    assert (home / "index.jsonl").read_text(encoding="utf-8") == existing
+
+
 def test_index_counts_workspaces_separately(tmp_path, monkeypatch):
     # A workspace row is not a notebook: 1 workspace + 1 notebook inside it
     # must not read as "indexed 2 notebook(s)".

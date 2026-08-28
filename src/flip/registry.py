@@ -59,8 +59,8 @@ def _workspace_row(ws_dir: Path) -> dict:
     return {"path": str(ws_dir), "workspace": True, "notebooks": dict(ws.notebooks)}
 
 
-def build_index(roots: list[Path]) -> list[dict]:
-    """Scan `roots` for notebooks and workspaces, rewrite <flip_home>/index.jsonl.
+def scan_index(roots: list[Path]) -> list[dict]:
+    """Scan `roots` for notebook and workspace rows without writing the registry.
 
     One row per notebook: path (absolute str), slug, uid, kind, status,
     updated, title. A directory carrying .flip/workspace.toml adds one
@@ -68,7 +68,9 @@ def build_index(roots: list[Path]) -> list[dict]:
     and is still descended into, so its bound notebooks index as themselves.
     Unparseable manifests (or workspace tables) are skipped with a WARN row of
     shape {"path": ..., "error": ...} so the scan never dies on one bad entry.
-    Returns the rows written.
+    Returns the rows found. This is the read-only half of :func:`build_index`;
+    callers that only need to inspect a root must not rewrite the per-user
+    registry as a side effect.
     """
     rows: list[dict] = []
     seen: set[str] = set()
@@ -105,6 +107,12 @@ def build_index(roots: list[Path]) -> list[dict]:
                 err = str(e)
                 print(f"WARN: skipped {nb_dir}: {err}", file=sys.stderr)
                 rows.append({"path": str(nb_dir), "error": err})
+    return rows
+
+
+def build_index(roots: list[Path]) -> list[dict]:
+    """Scan `roots` and replace ``<flip_home>/index.jsonl`` with the result."""
+    rows = scan_index(roots)
     write_jsonl(flip_home() / INDEX, rows)
     return rows
 

@@ -1793,7 +1793,8 @@ flip doctor [--json]                 # lint: conformance, profile minimums, orph
                                      #   integrity, link rot, foreign-edit drift
 flip doctor --workspace [--fix]      # lint the shared space instead (§18); --fix
                                      #   binds strays, backfills uids, regens aliases
-flip index                           # per-user registry (~/.flip/index.jsonl)
+flip index [--dry-run]               # per-user registry (~/.flip/index.jsonl);
+                                     #   preview leaves it unchanged
 flip migrate                         # v0.3 ledgers → pages; 0.4 → 0.5 (mint uid,
                                      #   links.beat '#' → ':'); scans PAGES too —
                                      #   a current manifest over pre-0.8 source

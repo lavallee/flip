@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flip.registry import INDEX, build_index, flip_home, read_index
-from flip.util import read_jsonl
+from flip.registry import INDEX, build_index, flip_home, read_index, scan_index
+from flip.util import read_jsonl, write_jsonl
 
 
 def write_manifest(
@@ -82,6 +82,19 @@ def test_build_index_finds_notebooks_and_writes_index(monkeypatch, tmp_path):
     assert by_slug["nb-two"]["kind"] == "ledger"
     # index.jsonl on disk matches the returned rows
     assert read_jsonl(home / INDEX) == rows
+
+
+def test_scan_index_does_not_write_registry(monkeypatch, tmp_path):
+    home = set_home(monkeypatch, tmp_path)
+    root = tmp_path / "projects"
+    write_manifest(root / "nb1", "nb-one")
+    existing = [{"path": "/kept", "slug": "kept"}]
+    write_jsonl(home / INDEX, existing)
+
+    rows = scan_index([root])
+
+    assert [row["slug"] for row in rows] == ["nb-one"]
+    assert read_jsonl(home / INDEX) == existing
 
 
 def test_build_index_prunes_ignored_dirs(monkeypatch, tmp_path):
