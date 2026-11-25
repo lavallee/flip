@@ -11,32 +11,30 @@
 <link rel="stylesheet" href="lib/artoo-kit/article.css">
 <link rel="stylesheet" href="lib/artoo-kit/components.css">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="family.css">
 </head>
 <body>
 
 <nav class="site-nav" aria-label="Primary">
   <a class="brand" href="index.html">flip</a>
-  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">menu</button>
-  <div class="nav-links">
+  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">Menu</button>
+  <div class="nav-links"><a href="index.html">Home</a>
     <a href="flipbook.html">Flipbook</a>
+    <a href="notebook.html">Notebook</a>
     <a href="spec.html">Format</a>
     <a href="start.html">Start</a>
     <a href="https://github.com/lavallee/flip">GitHub</a>
   </div>
-  <button data-theme-toggle class="nav-toggle spacer" type="button" aria-label="Toggle light or dark theme">theme</button>
+
 </nav>
 
 <main class="fb">
 
   <header class="fb__lede">
     <p class="section-kicker">The flipbook</p>
-    <h1>One prompt becomes a reporting notebook</h1>
-    <p class="lede">You ask one research question. The agent scopes it,
-      follows the origin trail, runs down gaps and counter-evidence, and returns an
-      answer. That is the conversation. flip works underneath: capturing sources,
-      testing claims, preserving the missing pieces, and leaving a notebook another
-      agent can pick up. Open any <em>Under the hood</em> panel when you want the
-      commands and records; ignore them when you only want the reporting.</p>
+    <h1>Watch a reporting notebook take shape.</h1>
+    <p class="lede">Follow the Open Knowledge Format investigation from the first question to the finished report. Open a command receipt to see exactly what Flip recorded.</p>
+    <nav class="reading-links" aria-label="On this page"><a href="#step-refused">Jump to the refused claim ↓</a></nav>
     <p class="demo-note" id="fb-vintage">
       Distilled from a real completed investigation; every command shown is
       regenerated with the real CLI.
@@ -88,21 +86,7 @@
 
 
 
-<footer class="site-foot" aria-label="Project information">
-  <div class="site-foot__inner">
-    <p>flip is built by <a href="https://github.com/lavallee">Marc Lavallee</a>.</p>
-    <p>
-      <a href="https://github.com/lavallee/flip">Source</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/LICENSE">MIT license</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/SPEC.md">Format spec</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/docs/agent-orientation.md">Agent orientation</a> ·
-      <a href="https://github.com/lavallee/flip-examples">Example notebooks</a> ·
-      <a href="https://pypi.org/project/flip-notebook/">PyPI</a> ·
-      <a href="https://lyra-forge.com/">Lyra Forge</a> ·
-      <a href="https://www.lyra-tk.com/">Lyra TK</a>
-    </p>
-  </div>
-</footer>
+<footer class="toucan-footer"><div class="footer-inner"><section><h2>Flip</h2><p>A reporting notebook for work with agents. Source files, claim judgments and the handoff stay together.</p><p>Flip is MIT licensed. Bundled fonts carry their own licenses.</p></section><nav aria-label="Project resources"><h2>Project resources</h2><a href="https://github.com/lavallee/flip">Source</a><a href="https://github.com/lavallee/flip/blob/main/LICENSE">MIT license</a><a href="https://github.com/lavallee/flip/blob/main/SPEC.md">Format spec</a><a href="https://github.com/lavallee/flip/blob/main/docs/agent-orientation.md">Agent orientation</a><a href="https://github.com/lavallee/flip-examples">Example notebooks</a><a href="https://pypi.org/project/flip-notebook/">PyPI</a></nav><nav aria-label="Studio"><h2>Lyra Forge</h2><a href="https://lyra-forge.com/">Lyra Forge</a><a href="https://www.lyra-tk.com/">Lyra TK</a><a href="https://github.com/lavallee">Marc Lavallee</a></nav></div></footer>
 
 <script src="data/flipbook.js"></script>
 <script src="data/spec.js"></script>

@@ -11,31 +11,30 @@
 <link rel="stylesheet" href="lib/artoo-kit/article.css">
 <link rel="stylesheet" href="lib/artoo-kit/components.css">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="family.css">
 </head>
 <body>
 
 <nav class="site-nav" aria-label="Primary">
   <a class="brand" href="index.html">flip</a>
-  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">menu</button>
-  <div class="nav-links">
+  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">Menu</button>
+  <div class="nav-links"><a href="index.html">Home</a>
     <a href="flipbook.html">Flipbook</a>
+    <a href="notebook.html">Notebook</a>
     <a href="spec.html">Format</a>
     <a href="start.html">Start</a>
     <a href="https://github.com/lavallee/flip">GitHub</a>
   </div>
-  <button data-theme-toggle class="nav-toggle spacer" type="button" aria-label="Toggle light or dark theme">theme</button>
+
 </nav>
 
 <main class="nb">
 
   <header class="nb__lede">
     <p class="section-kicker">One notebook, whole</p>
-    <h1>What a flip notebook actually looks like</h1>
-    <p class="lede">This notebook was built by the real flip CLI while this site was
-      built. A person directed the investigation in conversation; the agent maintained
-      the record. This page shows the work first, then everything it rests on. Every
-      panel is generated from the notebook's own files through the
-      <code>flip-render/2</code> projection.</p>
+    <h1>Read the finished notebook.</h1>
+    <p class="lede">Start with the findings. Follow their claim IDs to see the source files and judgments behind each conclusion.</p>
+    <nav class="reading-links" aria-label="On this page"><a href="#sec-work">Read the findings ↓</a><a href="#sec-claims">Inspect claims ↓</a><a href="#sec-sources">Browse sources ↓</a></nav>
   </header>
 
   <noscript>
@@ -233,21 +232,7 @@
   (<a href="https://lavallee.github.io/flip-examples/okf-origins/">rendered</a>).
 </p>
 
-<footer class="site-foot" aria-label="Project information">
-  <div class="site-foot__inner">
-    <p>flip is built by <a href="https://github.com/lavallee">Marc Lavallee</a>.</p>
-    <p>
-      <a href="https://github.com/lavallee/flip">Source</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/LICENSE">MIT license</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/SPEC.md">Format spec</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/docs/agent-orientation.md">Agent orientation</a> ·
-      <a href="https://github.com/lavallee/flip-examples">Example notebooks</a> ·
-      <a href="https://pypi.org/project/flip-notebook/">PyPI</a> ·
-      <a href="https://lyra-forge.com/">Lyra Forge</a> ·
-      <a href="https://www.lyra-tk.com/">Lyra TK</a>
-    </p>
-  </div>
-</footer>
+<footer class="toucan-footer"><div class="footer-inner"><section><h2>Flip</h2><p>A reporting notebook for work with agents. Source files, claim judgments and the handoff stay together.</p><p>Flip is MIT licensed. Bundled fonts carry their own licenses.</p></section><nav aria-label="Project resources"><h2>Project resources</h2><a href="https://github.com/lavallee/flip">Source</a><a href="https://github.com/lavallee/flip/blob/main/LICENSE">MIT license</a><a href="https://github.com/lavallee/flip/blob/main/SPEC.md">Format spec</a><a href="https://github.com/lavallee/flip/blob/main/docs/agent-orientation.md">Agent orientation</a><a href="https://github.com/lavallee/flip-examples">Example notebooks</a><a href="https://pypi.org/project/flip-notebook/">PyPI</a></nav><nav aria-label="Studio"><h2>Lyra Forge</h2><a href="https://lyra-forge.com/">Lyra Forge</a><a href="https://www.lyra-tk.com/">Lyra TK</a><a href="https://github.com/lavallee">Marc Lavallee</a></nav></div></footer>
 
 <script src="data/demo-notebook.js"></script>
 <script src="site.js"></script>

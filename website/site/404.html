@@ -10,19 +10,21 @@
 <link rel="stylesheet" href="lib/artoo-kit/base.css">
 <link rel="stylesheet" href="lib/artoo-kit/components.css">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="family.css">
 </head>
 <body>
 
 <nav class="site-nav" aria-label="Primary">
   <a class="brand" href="index.html">flip</a>
-  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">menu</button>
+  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">Menu</button>
   <div class="nav-links" id="primary-navigation">
     <a href="flipbook.html">Flipbook</a>
+    <a href="notebook.html">Notebook</a>
     <a href="spec.html">Format</a>
     <a href="start.html">Start</a>
     <a href="https://github.com/lavallee/flip">GitHub</a>
   </div>
-  <button data-theme-toggle class="nav-toggle spacer" type="button" aria-label="Toggle light or dark theme">theme</button>
+
 </nav>
 
 <main class="page page--narrow">
@@ -38,21 +40,7 @@
   </ul>
 </main>
 
-<footer class="site-foot" aria-label="Project information">
-  <div class="site-foot__inner">
-    <p>flip is built by <a href="https://github.com/lavallee">Marc Lavallee</a>.</p>
-    <p>
-      <a href="https://github.com/lavallee/flip">Source</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/LICENSE">MIT license</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/SPEC.md">Format spec</a> ·
-      <a href="https://github.com/lavallee/flip/blob/main/docs/agent-orientation.md">Agent orientation</a> ·
-      <a href="https://github.com/lavallee/flip-examples">Example notebooks</a> ·
-      <a href="https://pypi.org/project/flip-notebook/">PyPI</a> ·
-      <a href="https://lyra-forge.com/">Lyra Forge</a> ·
-      <a href="https://www.lyra-tk.com/">Lyra TK</a>
-    </p>
-  </div>
-</footer>
+<footer class="toucan-footer"><div class="footer-inner"><section><h2>Flip</h2><p>A reporting notebook for work with agents. Source files, claim judgments and the handoff stay together.</p><p>Flip is MIT licensed. Bundled fonts carry their own licenses.</p></section><nav aria-label="Project resources"><h2>Project resources</h2><a href="https://github.com/lavallee/flip">Source</a><a href="https://github.com/lavallee/flip/blob/main/LICENSE">MIT license</a><a href="https://github.com/lavallee/flip/blob/main/SPEC.md">Format spec</a><a href="https://github.com/lavallee/flip/blob/main/docs/agent-orientation.md">Agent orientation</a><a href="https://github.com/lavallee/flip-examples">Example notebooks</a><a href="https://pypi.org/project/flip-notebook/">PyPI</a></nav><nav aria-label="Studio"><h2>Lyra Forge</h2><a href="https://lyra-forge.com/">Lyra Forge</a><a href="https://www.lyra-tk.com/">Lyra TK</a><a href="https://github.com/lavallee">Marc Lavallee</a></nav></div></footer>
 
 <script src="site.js"></script>
 <script src="lib/artoo-kit/kit.js"></script>

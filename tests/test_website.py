@@ -16,7 +16,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 SITE = REPO / "website" / "site"
 PAGES = ["index.html", "flipbook.html", "spec.html", "start.html", "notebook.html",
-         "404.html"]
+         "404.html", "research.html"]
 
 # Tool, host, and project names that must never appear in public output. The
 # public distribution names integration *roles*, never the commands that fill
@@ -98,13 +98,11 @@ def test_generated_data_matches_the_package_version():
 
 def test_first_contact_leads_with_proof_not_installation():
     home = (SITE / "index.html").read_text(encoding="utf-8")
-    hero = re.search(r'<header class="hero">([\s\S]*?)</header>', home)
-    assert hero, "homepage hero is missing"
-    assert "hero__comparison" in hero.group(1), "hero no longer shows the before/after"
-    assert hero.group(1).count('class="btn') == 2, "hero should offer exactly two actions"
-    assert "harness-band" not in home, "install commands moved to start.html"
-    assert home.index("jobs-intro") < home.index("home-proof") < home.index("The gap")
-    assert 'id="proof-refusal"' in home
+    assert 'class="opening-film"' in home
+    assert 'id="invocation"' in home and 'id="response"' in home
+    assert 'href="flipbook.html#step-refused"' in home
+    assert home.index('id="capture"') < home.index('id="claim"') < home.index('id="handoff"')
+    assert 'href="research.html"' in home
 
 
 def test_flipbook_demonstrates_a_real_verification_refusal():
@@ -127,8 +125,8 @@ def test_navigation_distinguishes_the_format_tour_from_the_spec():
         assert '>Format</a>' in nav.group(1), f"{name} calls the visual tour Spec"
 
     tour = (SITE / "spec.html").read_text(encoding="utf-8")
-    assert "This page is the tour" in tour
-    assert "SPEC.md is the" in tour and "law" in tour
+    assert "Explore the directory" in tour
+    assert 'href="https://github.com/lavallee/flip/blob/main/SPEC.md"' in tour
 
 
 def test_spec_anchors_use_the_github_slug_algorithm():
