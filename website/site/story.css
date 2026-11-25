@@ -127,3 +127,5 @@ body:has(.flip-home) .site-foot {margin:0}
 .opening-film .transport {margin-top:.25rem}
 .spread .copy:hover {border:0}
 .folio-top {font-size:clamp(.75rem,1vw,.82rem)}
+.opening-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.75rem 1.25rem}
+.opening-actions > a:last-child {font:600 1rem/1.4 var(--font-ui);text-underline-offset:.2em}

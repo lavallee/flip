@@ -96,7 +96,7 @@ def test_generated_data_matches_the_package_version():
     )
 
 
-def test_first_contact_leads_with_proof_not_installation():
+def test_homepage_offers_setup_and_a_sample_beside_the_demo():
     home = (SITE / "index.html").read_text(encoding="utf-8")
     assert 'class="opening-film"' in home
     assert 'id="invocation"' in home and 'id="response"' in home
@@ -148,7 +148,9 @@ def test_home_proof_path_matches_generated_records():
     import json
 
     home = (SITE / "index.html").read_text()
-    assert 'href="flipbook.html#step-refused">Inspect the refused claim' in home
+    assert 'class="install" href="start.html#install">Install Flip' in home
+    assert 'href="notebook.html#sec-work">Explore a sample notebook' in home
+    assert 'href="flipbook.html#step-refused">See why the first check failed' in home
     replay = json.loads((SITE / "data/flipbook.json").read_text())
     refusal = next(step for step in replay["steps"] if step["id"] == "refused")
     assert "cannot verify C6" in refusal["stdout"]

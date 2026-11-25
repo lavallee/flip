@@ -318,7 +318,9 @@
     var host = document.getElementById("nb-work");
     if (!section || !host) return;
     section.hidden = false;
-    nb.work.forEach(function (doc) {
+    // Lead with the findings. The agent's working notes remain available below.
+    const documents = [...nb.work].sort((a, b) => Number(a.path === "notebook.md") - Number(b.path === "notebook.md"));
+    documents.forEach(function (doc) {
       var card = el("article", "nb__work-doc");
       var head = el("div", "nb__work-head");
       var title = doc.title || (doc.path === "notebook.md" ? "Working memory" : doc.path);

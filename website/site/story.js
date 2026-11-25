@@ -48,6 +48,7 @@
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()}).observe(diagram);
   document.addEventListener('visibilitychange',schedule);
   document.querySelectorAll('[data-source-id]').forEach(a=>{a.hash=a.dataset.sourceId});
+  document.querySelectorAll('[data-record-id]').forEach(a=>{a.hash=a.dataset.recordId});
   get('play').parentElement.hidden=false;
   render();
 })();

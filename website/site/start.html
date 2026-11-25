@@ -18,11 +18,12 @@
 <nav class="site-nav" aria-label="Primary">
   <a class="brand" href="index.html">flip</a>
   <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">Menu</button>
-  <div class="nav-links"><a href="index.html">Home</a>
-    <a href="flipbook.html">Flipbook</a>
-    <a href="notebook.html">Notebook</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="start.html" aria-current="page">Quick start</a>
+    <a href="notebook.html">Sample notebook</a>
+    <a href="flipbook.html">Walkthrough</a>
     <a href="spec.html">Format</a>
-    <a href="start.html" aria-current="page">Start</a>
     <a href="https://github.com/lavallee/flip">GitHub</a>
   </div>
 
@@ -34,28 +35,15 @@
 <h1 class="article-title">Quick start</h1>
 <p class="article-dek">Install Flip, give your agent a question, and inspect the notebook it leaves behind.</p>
 <p class="article-byline">Agent setup guide · <a href="https://github.com/lavallee/flip/releases/latest">Current release</a></p></header>
-<nav class="toc" aria-label="On this page"><ol><li><a href="#orientation">Give the agent its instructions</a></li><li><a href="#install">Install Flip</a></li><li><a href="#first-question">Ask your first question</a></li><li><a href="#under-the-hood">Inspect the generated records</a></li></ol></nav>
-<section id="orientation" class="orientation-section">
-    <p class="section-kicker">Orientation</p>
-    <h2>Give the agent the map</h2>
-    <p>The guide explains flip's capabilities, contracts, and place alongside
-      the repository's existing research systems.</p>
-    <p><a class="btn btn--solid handoff-cta"
-      href="https://raw.githubusercontent.com/lavallee/flip/main/docs/agent-orientation.md"
-      data-copy-text="Read https://raw.githubusercontent.com/lavallee/flip/main/docs/agent-orientation.md and use flip as the reporting layer for research in this repository. Work with the sources and systems already here. Handle setup, keep the material and provenance the work relies on, and leave notebooks another agent can inspect and continue."
-      data-copied-label="Copied — paste it into your agent">Copy a prompt for your agent</a></p>
-  </section>
+<nav class="toc" aria-label="On this page"><ol><li><a href="#install">Install Flip</a></li><li><a href="#first-question">Ask your first question</a></li><li><a href="#orientation">Use Flip in an existing project</a></li><li><a href="#under-the-hood">Inspect the generated records</a></li></ol></nav>
+
 
   <section id="install">
-    <p class="section-kicker">Install</p>
-    <h2>Add flip to the harness</h2>
-    <p>In Claude Code or Codex, the easy path is two commands, a new session, and a
-      research assignment. When the first notebook begins, the creation skill checks
-      for the standalone CLI and guides that one-time installation if needed.</p>
-
+    <h2>Install Flip</h2>
+    <p>Choose the commands for Claude Code or Codex below, then start a new session. If you prefer to work in a terminal, use the standalone CLI.</p>
     <ol class="steps steps--compact">
       <li>
-        <h3>Add flip to your harness</h3>
+        <h3>Install the agent plugin</h3>
         <p class="install-label">Claude Code</p>
         <div class="cmd cmd--bare"><code>/plugin marketplace add lyra-forge/marketplace
 /plugin install flip@lyra-forge</code></div>
@@ -84,12 +72,20 @@ flip --version</code></div>
 
   <section id="first-question">
     <p class="section-kicker">Your first research question</p>
-    <h2>Give it the assignment</h2>
-    <div class="cmd cmd--prompt"><code>Use flip for this investigation: &lt;question&gt;. Leave a notebook another agent can inspect and continue.</code></div>
-    <p>The plugin is loaded at session start. The agent chooses the notebook kind
-      and workflow, follows flip's visible orient → select → open → work →
-      check → close loop, and keeps using the repository's existing source,
-      retrieval, and publishing systems.</p>
+    <h2>Ask your first question</h2>
+    <div class="cmd cmd--prompt"><code>Use Flip to check the latest release of this project. Compare the changelog with the README. What changed, and which changes still need documentation? Save your findings and cite the files you checked.</code></div>
+    <p>Try this in a repository with a README and changelog, or substitute your own question. Ask the agent for the notebook path. Open the findings and follow one citation back to the file it used.</p>
+  </section>
+
+  <section id="orientation" class="orientation-section">
+    <p class="section-kicker">Orientation</p>
+    <h2>Use Flip in an existing project</h2>
+    <p>The guide explains flip's capabilities, contracts, and place alongside
+      the repository's existing research systems.</p>
+    <p><a class="btn btn--solid handoff-cta"
+      href="https://raw.githubusercontent.com/lavallee/flip/main/docs/agent-orientation.md"
+      data-copy-text="Read https://raw.githubusercontent.com/lavallee/flip/main/docs/agent-orientation.md and use flip as the reporting layer for research in this repository. Work with the sources and systems already here. Handle setup, keep the material and provenance the work relies on, and leave notebooks another agent can inspect and continue."
+      data-copied-label="Copied — paste it into your agent">Copy a prompt for your agent</a></p>
   </section>
 
   <section class="prose">

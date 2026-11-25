@@ -167,9 +167,7 @@ differing in kind.
 - **The orientation handoff** on `start.html` — one explicitly copyable prompt
   that gives the active agent enough context to put flip to work without making
   the person learn the format first.
-- **The hero actions** are one proof path (the flipbook) and one install path.
-  Examples, orientation, and exact harness commands appear only after the first
-  concrete proof.
+- **The hero actions** serve two first-time visitors. “Install Flip” opens the installation choices; “Explore a sample notebook” opens the finished report. A detail from the replay belongs beside the demonstration that gives it context.
 - **The harness install path** lives on `start.html`. The plugin is the
   human-facing install; its creation skill checks for and guides installation of
   the CLI when the first notebook needs it. Manual CLI use is explicitly under
