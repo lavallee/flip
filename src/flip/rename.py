@@ -1,38 +1,26 @@
-"""`flip rename` — the only sanctioned way to change an entity slug (SPEC §9).
+"""Rename an entity without changing its ID or breaking its bundle links.
 
-Filenames are human slugs; the compact id in frontmatter is immutable. So a
-rename is a file move plus a notebook-wide link rewrite: every flip-generated
-edge that pointed at the old filename — relative markdown links in page
-bodies (`../references/<slug>.md`), bundle-absolute links, and the bundle
-paths claims carry in `supports` (`/references/<slug>`) — is rewritten to the
-new slug, and the generated listings are refreshed. Ids, aliases, and the
-page's own content never change, so `[A3]`-style cites keep resolving.
-
-Rewrites are textual and resolution-checked: a markdown link is only touched
-when it actually resolves to the renamed file, so a same-named page in a
-different directory is never caught by accident. Custody and derivation
-trees (sources/, derived/) are never edited — captured bytes stay verbatim.
+The destination is resolved before rewriting Markdown links and OKF path
+fields. Captured material and copied bundles stay outside the edit.
 """
 
 from __future__ import annotations
 
-import os
 import re
 from pathlib import Path
+from urllib.parse import quote
 
-from . import events, manifest, pages, util, views
+from . import events, manifest, okf_spec, pages, util, views
 
 # Entity slugs (SPEC §3 naming rules): lowercase, digits, dashes.
 ENTITY_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
-# Directory components never scanned for links: custody bytes and derivations
-# are verbatim (SPEC §5.1); renders are disposable; the rest is tooling noise.
-_PRUNE = {"sources", "derived", "renders", "node_modules", "__pycache__"}
-
-# A markdown link target, with an optional quoted title after it:
-# [text](../references/x.md) or [text](../references/x.md "Title").
-_MD_LINK_RE = re.compile(r"\]\(([^)\s]+)(\s+(?:\"[^\"]*\"|'[^']*'))?\)")
-_SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:")
+# Inline and reference-style Markdown destinations, including angle brackets.
+_MD_LINK_RE = re.compile(
+    r"(?P<prefix>\]\(|^[ ]{0,3}\[(?!\^)[^\]\n]+\]:[ \t]+)"
+    r"(?P<target><[^>\n]+>|[^)\s]+)",
+    re.MULTILINE,
+)
 
 
 def rename_entity(root: Path, entity_id: str, new_slug: str) -> tuple[Path, Path, int]:
@@ -65,8 +53,11 @@ def rename_entity(root: Path, entity_id: str, new_slug: str) -> tuple[Path, Path
         raise SystemExit(
             f"{new_path.relative_to(root).as_posix()} already exists; pick a different slug"
         )
+    rewrites = _link_rewrites(root, old_path, new_path)
     old_path.rename(new_path)
-    changed = _rewrite_links(root, old_path, new_path)
+    for path, text in rewrites:
+        (new_path if path == old_path else path).write_text(text, encoding="utf-8")
+    changed = len(rewrites)
     manifest.touch_updated(root)
     views.regenerate(root)  # listings and the root body pick up the new slug
     events.emit(root, "rename", entity_id, to=new_path.relative_to(root).as_posix(),
@@ -74,53 +65,54 @@ def rename_entity(root: Path, entity_id: str, new_slug: str) -> tuple[Path, Path
     return old_path, new_path, changed
 
 
-def _md_files(root: Path) -> list[Path]:
-    """Every markdown file that may carry flip-generated links: entity pages,
-    analysis/, drafts/, notebook.md/HANDOFF.md/…; pruned trees skipped."""
-    out = []
-    for path in sorted(root.rglob("*.md")):
-        parts = path.relative_to(root).parts
-        if any(p in _PRUNE or p.startswith(".") for p in parts[:-1]):
+def _link_rewrites(root: Path, old_path: Path, new_path: Path) -> list[tuple[Path, str]]:
+    """Plan rewrites while the original target exists for legacy resolution."""
+    legacy = okf_spec.is_legacy(manifest.load_manifest(root).okf_version)
+    rewrites = []
+    replacement = quote(new_path.name)
+
+    def rewrite(value: str, document: Path, *, field: bool = False) -> str:
+        if okf_spec.resolve_path(root, document, value, legacy_field=legacy and field) != old_path:
+            return value
+        parts = okf_spec.uri_reference(value)
+        if parts is None or not parts.path:
+            return value
+        prefix, sep, _name = parts.path.rpartition("/")
+        return okf_spec.replace_uri_path(parts, prefix + sep + replacement)
+
+    for path in okf_spec.authored_markdown(root):
+        text = path.read_text(encoding="utf-8")
+        try:
+            fm, body = pages.parse(text)
+        except ValueError:
             continue
-        out.append(path)
-    return out
 
+        def rewrite_link(match: re.Match) -> str:
+            target = match["target"]
+            if target.startswith("<") and target.endswith(">"):
+                target = "<" + rewrite(target[1:-1], path) + ">"
+            else:
+                target = rewrite(target, path)
+            return match["prefix"] + target
 
-def _rewrite_links(root: Path, old_path: Path, new_path: Path) -> int:
-    """Rewrite links to `old_path` across the notebook; returns files changed.
-
-    Two edge forms exist (SPEC §7, §9): relative/bundle-absolute markdown
-    links ending in `<old slug>.md` (rewritten only when they resolve to the
-    renamed file), and bundle-absolute paths `/dir/<old slug>[.md]` as used by
-    claims' `sources[].resource` frontmatter — and by pre-0.7 `supports`
-    entries (matched with the directory attached, so a same-named page
-    elsewhere is untouched).
-    """
-    dirname = old_path.parent.name
-    old_norm = os.path.normpath(old_path)
-    resource_re = re.compile(
-        re.escape(f"/{dirname}/{old_path.stem}") + r"(\.md)?(?![A-Za-z0-9._-])"
-    )
-
-    def _sub_link(match: re.Match, md_file: Path) -> str:
-        target = match.group(1)
-        title = match.group(2) or ""  # optional quoted link title, preserved
-        base, sep, frag = target.partition("#")
-        if not base.endswith(".md") or _SCHEME_RE.match(base):
-            return match.group(0)
-        anchor = root / base.lstrip("/") if base.startswith("/") else md_file.parent / base
-        if os.path.normpath(anchor) != old_norm:
-            return match.group(0)
-        return "](" + base[: -len(old_path.name)] + new_path.name + sep + frag + title + ")"
-
-    changed = 0
-    for md_file in _md_files(root):
-        text = md_file.read_text(encoding="utf-8")
-        new_text = _MD_LINK_RE.sub(lambda m: _sub_link(m, md_file), text)
-        new_text = resource_re.sub(
-            lambda m: f"/{dirname}/{new_path.stem}" + (m.group(1) or ""), new_text
-        )
-        if new_text != text:
-            md_file.write_text(new_text, encoding="utf-8")
-            changed += 1
-    return changed
+        new_body = _MD_LINK_RE.sub(rewrite_link, body)
+        changed_fields = False
+        if path.name not in pages.RESERVED and fm.get("type"):
+            for holder, key in okf_spec.path_fields(fm):
+                old = holder[key]
+                holder[key] = rewrite(old, path, field=True)
+                changed_fields |= holder[key] != old
+        if legacy and isinstance(fm.get("supports"), dict):
+            for key, old in fm["supports"].items():
+                if isinstance(old, str):
+                    new = rewrite(old, path, field=True)
+                    if new == old and old == "/" + old_path.relative_to(root).with_suffix("").as_posix():
+                        new = "/" + new_path.relative_to(root).with_suffix("").as_posix()
+                    if new != old:
+                        fm["supports"][key] = new
+                        changed_fields = True
+        if changed_fields:
+            rewrites.append((path, pages.dump_frontmatter(fm) + "\n" + new_body))
+        elif new_body != body:
+            rewrites.append((path, text.removesuffix(body) + new_body))
+    return rewrites

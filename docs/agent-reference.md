@@ -7,7 +7,7 @@ flip is a CLI and plain-file format for **reporter's notebooks**: research
 corpora (sources, claims, decisions, questions, sessions) maintained by
 humans and agents together.
 
-A notebook is one directory and a conformant OKF v0.2 knowledge bundle: a
+A notebook is one directory and a conformant OKF v0.3 knowledge bundle: a
 root `index.md` whose frontmatter is the manifest, `notebook.md` as prose
 working memory, and **one markdown page per entity** with YAML frontmatter —
 `references/`, `claims/`, `decisions/`, `questions/`, `sessions/`. Event
@@ -391,7 +391,7 @@ flip claim status C1 needs-2nd         # honest fallback while you hunt corrobor
 flip claim list --status needs-2nd --json
 ```
 
-The claim page (`claims/<slug>.md`) carries OKF v0.2 `sources` entries
+The claim page (`claims/<slug>.md`) carries OKF v0.3 `sources` entries
 (`{id, role?, resource, title}`) and generated footnote attribution — id-shaped
 markers ending the lead paragraph plus `[^F1]: …` definition lines linking
 the reference pages. flip recomputes `independent_corroboration` on status

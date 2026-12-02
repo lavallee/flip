@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import integrations, pages, stance, util, workspace
+from . import integrations, okf_spec, pages, stance, util, workspace
 from . import sources as sources_mod
 from .beat import find_beat_root, load_beat
 from .claims import STATUSES as CLAIM_STATUSES  # claim status enum (SPEC §7)
@@ -112,7 +112,6 @@ _PAGE_DIRS = pages.SCAN_DIRS
 CLOSED_STATUSES = ("done", "published", "archived")
 
 _LINK_RE = re.compile(r"\]\(([^)\s]+)")
-_SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:")
 
 # notebook.md is prose synthesis; ledgered entities are cited by id and never
 # re-listed (SPEC §3). Above this, some section is almost certainly mirroring a
@@ -179,7 +178,7 @@ CHECK_CODES: frozenset[str] = frozenset({
     "thin-derivative", "missing-derivative", "unlogged-derivative",
     "unvocabularied-extraction",
     # claims
-    "two-object", "pre-okf02-layout", "corroboration-drift", "under-verified",
+    "bad-stale-after", "two-object", "pre-okf02-layout", "corroboration-drift", "under-verified",
     "unaudited-claim", "provenance-open", "unlocatable-recomputation",
     "world-absence", "inherited-unsupported", "dangling-derivation",
     "unscoped-absence",
@@ -1063,6 +1062,11 @@ def _collect_pages(root: Path, findings: list[Finding]) -> dict[str, list[pages.
                 _error("bad-frontmatter", f"{err}; fix the YAML frontmatter", rel)
             )
         for page in found:
+            if okf_spec.staleness(page.fm, datetime.now(timezone.utc)) == "malformed":
+                findings.append(_warn(
+                    "bad-stale-after", "stale_after must be a date or an offset timestamp",
+                    _rel(page, root),
+                ))
             if not page.fm.get("type"):
                 findings.append(
                     _warn(
@@ -1278,14 +1282,8 @@ def _check_links(root: Path, by_dir: dict[str, list[pages.Page]], findings: list
     for dirname in _PAGE_DIRS:
         for page in by_dir.get(dirname, []):
             for target in _LINK_RE.findall(page.body):
-                target = target.split("#", 1)[0]
-                if not target.endswith(".md") or _SCHEME_RE.match(target):
-                    continue
-                base = resolved_root if target.startswith("/") else page.path.parent
-                candidate = (base / target.lstrip("/")).resolve()
-                if not candidate.is_relative_to(resolved_root):
-                    continue  # points outside the notebook: not ours to judge
-                if not candidate.exists():
+                candidate = okf_spec.resolve_path(resolved_root, page.path, target)
+                if candidate is not None and candidate.suffix == ".md" and not candidate.exists():
                     findings.append(
                         _warn(
                             "dangling-citation",

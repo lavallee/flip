@@ -4,8 +4,8 @@ One markdown file with YAML frontmatter per source/claim/decision/question/
 session. Pages are OKF concepts; flip is a strict producer and a tolerant
 consumer:
 
-- **Reading** uses PyYAML `safe_load`, so frontmatter written by humans,
-  Obsidian, or other agents parses faithfully. Dates/datetimes are normalized
+- **Reading** uses a safe YAML loader with OKF core scalar rules.
+  Dates and datetimes are normalized
   back to ISO strings so page metadata stays JSON-serializable everywhere.
 - **Writing** re-emits every key that was present — keys flip doesn't know
   survive round-trips (OKF's consumer rule, applied to writers, SPEC §6.6) —
@@ -24,10 +24,53 @@ from pathlib import Path
 
 import yaml
 
-from .util import next_id, read_jsonl
+from .util import generated_now, next_id, read_jsonl
 
 FM_DELIM = "---"
 RESERVED = {"index.md", "log.md"}
+
+# PyYAML defaults to YAML 1.1 scalar coercions. Keep native timestamps for
+# OKF and apply YAML 1.2 core rules to booleans and numbers in frontmatter.
+class _FrontmatterLoader(yaml.SafeLoader):
+    pass
+
+
+class _FrontmatterDumper(yaml.SafeDumper):
+    pass
+
+
+_YAML = "tag:yaml.org,2002:"
+_NUMBER_START = list("-+0123456789.")
+for _schema in (_FrontmatterLoader, _FrontmatterDumper):
+    _schema.yaml_implicit_resolvers = {
+        initial: [(tag, rx) for tag, rx in rules
+                  if tag not in {_YAML + x for x in ("bool", "int", "float")}]
+        for initial, rules in _schema.yaml_implicit_resolvers.items()
+    }
+    _schema.add_implicit_resolver(
+        _YAML + "bool", re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF")
+    )
+    _schema.add_implicit_resolver(
+        _YAML + "int", re.compile(r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$"),
+        _NUMBER_START,
+    )
+    _schema.add_implicit_resolver(
+        _YAML + "float",
+        re.compile(
+            r"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?"
+            r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$"
+        ),
+        _NUMBER_START,
+    )
+
+
+def _yaml_integer(loader: _FrontmatterLoader, node: yaml.ScalarNode) -> int:
+    value = loader.construct_scalar(node)
+    return int(value, 0) if value.startswith(("0o", "0x")) else int(value, 10)
+
+
+_FrontmatterLoader.add_constructor(_YAML + "int", _yaml_integer)
+
 
 # Entity directories and the id-prefix → directory routing (SPEC §9).
 ENTITY_DIRS = (
@@ -81,7 +124,7 @@ def _normalize(value):
         if value.tzinfo is not None:
             # Convert to UTC before relabeling Z — a foreign-tz timestamp
             # (2026-07-09T14:30:00+02:00) names an instant, not a wall clock.
-            return value.astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return value.astimezone(_dt.timezone.utc).isoformat().replace("+00:00", "Z")
         return value.isoformat()
     if isinstance(value, _dt.date):
         return value.isoformat()
@@ -104,24 +147,32 @@ def parse(text: str) -> tuple[dict, str]:
     """
     if not text.startswith(FM_DELIM + "\n") and text.strip() != FM_DELIM:
         return {}, text
-    end = text.find("\n" + FM_DELIM, len(FM_DELIM))
-    if end == -1:
+    close = re.search(r"(?m)^---$", text[len(FM_DELIM) + 1 :])
+    if close is None:
         return {}, text  # unterminated block: treat the whole file as body
-    raw = text[len(FM_DELIM) + 1 : end]
-    body = text[end + len(FM_DELIM) + 1 :]
+    start = len(FM_DELIM) + 1
+    raw = text[start : start + close.start()]
+    body = text[start + close.end() :]
     if body.startswith("\n"):
         body = body[1:]  # the newline closing the delimiter line
     if body.startswith("\n"):
         body = body[1:]  # write_page's one-blank-line separator (its inverse)
     try:
-        data = yaml.safe_load(raw)
+        data = yaml.load(raw, Loader=_FrontmatterLoader)
     except yaml.YAMLError as e:
         raise ValueError(f"invalid YAML frontmatter: {e}") from None
     if data is None:
         data = {}
     if not isinstance(data, dict):
         raise ValueError("frontmatter is not a mapping")
-    return {str(k): _normalize(v) for k, v in data.items()}, body
+    fm = {str(k): _normalize(v) for k, v in data.items()}
+    # Older Flip notebooks sometimes used YAML 1.1 spellings for this
+    # profile flag. Keep their meaning when reading them with YAML 1.2.
+    if fm.get("type") == "Claim" and isinstance(fm.get("load_bearing"), str):
+        value = fm["load_bearing"].casefold()
+        if value in {"yes", "no", "on", "off", "true", "false"}:
+            fm["load_bearing"] = value in {"yes", "on", "true"}
+    return fm, body
 
 
 def read_page(path: Path) -> Page:
@@ -137,8 +188,9 @@ def read_page(path: Path) -> Page:
 
 
 def dump_frontmatter(fm: dict) -> str:
-    text = yaml.safe_dump(
-        fm, sort_keys=False, allow_unicode=True, default_flow_style=False, width=88
+    text = yaml.dump(
+        fm, Dumper=_FrontmatterDumper, sort_keys=False, allow_unicode=True,
+        default_flow_style=False, width=88,
     )
     return f"{FM_DELIM}\n{text}{FM_DELIM}\n"
 
@@ -198,7 +250,9 @@ def iter_pages(root: Path, dirname: str) -> list[Page]:
         return []
     out = []
     for path in sorted(directory.glob("*.md")):
-        if path.name in RESERVED or path.name.startswith("_"):
+        if path.name in RESERVED or path.name.startswith(("_", ".")):
+            continue
+        if not path.resolve().is_relative_to(root.resolve()):
             continue
         out.append(read_page(path))
     return out
@@ -212,7 +266,9 @@ def iter_pages_tolerant(root: Path, dirname: str) -> tuple[list[Page], list[tupl
     pages: list[Page] = []
     errors: list[tuple[Path, str]] = []
     for path in sorted(directory.glob("*.md")):
-        if path.name in RESERVED or path.name.startswith("_"):
+        if path.name in RESERVED or path.name.startswith(("_", ".")):
+            continue
+        if not path.resolve().is_relative_to(root.resolve()):
             continue
         try:
             fm, body = parse(path.read_text(encoding="utf-8"))
@@ -228,11 +284,17 @@ def as_list(value) -> list:
     Doe`; every consumer of a list-typed field goes through here so a scalar
     is one item, never char-split.
     """
-    if value is None:
+    if value is None or value == "":
         return []
     if isinstance(value, list):
         return list(value)
     return [value]
+
+
+def mark_generated(fm: dict) -> None:
+    """Record a content change while retaining foreign generation metadata."""
+    previous = fm.get("generated")
+    fm["generated"] = {**(previous if isinstance(previous, dict) else {}), **generated_now()}
 
 
 def generated_by(fm: dict) -> str:

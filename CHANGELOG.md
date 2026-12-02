@@ -6,6 +6,35 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-02
+
+### Added
+
+- `flip show` displays the notebook’s OKF version. `flip migrate --dry-run`
+  previews format and profile changes without writing files.
+
+- The project site leads with setup and a finished notebook. The setup guide
+  includes the upgrade commands and the expected migration output.
+
+### Changed
+
+- New Flip notebooks and beats declare OKF v0.3. `flip migrate` upgrades
+  older notebook declarations after preserving the targets of legacy path fields.
+- The second JSON render contract reports current OKF trust and staleness on
+  claims and sources. Citation changes advance the claim’s generation timestamp.
+- Entity renames keep OKF path fields and Markdown links pointing at the renamed
+  page. Migrated notebooks use a Flip extension key for the successor ID.
+
+### Compatibility
+
+- Existing notebooks keep their declaration and can be edited or exported as
+  before. The [optional migration](docs/okf-v03.md) preserves resolvable legacy
+  path targets before switching to document-relative resolution. Older Flip
+  clients can continue sharing notebooks that retain the legacy declaration.
+- An OKF trust tier reflects only verifications of the current content.
+  Historical verification events remain in the notebook. Flip claim statuses
+  and the original JSON render contract retain their existing semantics.
+
 ## [0.27.0] — 2026-11-24
 
 ### Added

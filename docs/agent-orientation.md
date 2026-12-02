@@ -15,7 +15,7 @@ notebook containing:
 - question reformulations, narrower answers, dead ends, and reopen conditions;
 - attributed work sessions another agent can inspect and continue.
 
-The notebook is an OKF v0.2 bundle made of Markdown, YAML, and append-only
+The notebook is an OKF v0.3 bundle made of Markdown, YAML, and append-only
 JSONL. It remains readable in GitHub, Obsidian, and ordinary text tools without
 a service.
 

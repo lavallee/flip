@@ -1,7 +1,7 @@
 """Claims as entity pages — claims/<slug>.md (SPEC §7).
 
 Each claim is one markdown page: frontmatter carries what a machine needs
-(id, status, load_bearing, OKF v0.2 `sources` entries, computed
+(id, status, load_bearing, OKF v0.3 `sources` entries, computed
 corroboration), the body carries the full assertion — footnote-marked per
 the OKF per-claim attribution idiom — any caveat notes, and a generated
 block of footnote definitions whose relative links keep the citation edges
@@ -71,8 +71,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from urllib.parse import quote
 
-from . import events, manifest, origins, pages, passages, profiles, stance, util
+from . import events, manifest, okf_spec, origins, pages, passages, profiles, stance, util
 from . import sources as sources_mod
 
 STATUSES = (
@@ -183,7 +184,7 @@ def status_record(fm: dict) -> dict | None:
 CITATION_ROLES = ("evidence", "subject")
 DEFAULT_CITATION_ROLE = "evidence"
 
-# Generated attribution, OKF v0.2 style: footnote labels are the claim's
+# Generated attribution, OKF v0.3 style: footnote labels are the claim's
 # source ids. Both patterns are id-shaped on purpose — flip only ever edits
 # markers/definitions it could have written itself.
 _FOOT_DEF_RE = re.compile(r"^\[\^[A-Z]+\d+\]: .*$\n?", re.M)
@@ -194,7 +195,7 @@ _DESCRIPTION_MAX = 160
 
 
 def source_ids(fm: dict) -> list[str]:
-    """A claim's cited source ids, in order. Entries are OKF v0.2 `sources`
+    """A claim's cited source ids, in order. Entries are OKF v0.3 `sources`
     maps ({id, resource, title}); bare strings (hand edits, pre-0.7 pages)
     are tolerated as ids. The one accessor every reader goes through.
 
@@ -469,7 +470,7 @@ def unaudited_subjects(fm: dict) -> list[str]:
 
 
 def has_gating_verification(fm: dict) -> bool:
-    """True when a claim's `verified:` list (OKF v0.2 §5.2 events, each
+    """True when a claim's `verified:` list (OKF v0.3 §5.2 events, each
     {by, at} plus flip's `method` extension key) records at least one whose
     method clears the `verified` gate on its own (adversarial/recomputation).
     Shared by set_claim_status's gate and doctor's under-verified check."""
@@ -529,7 +530,7 @@ def _group_refs(cited: list[tuple[str, str]]) -> dict[str, tuple[list[str], str]
 
 
 def _attribution(
-    src_by_id: dict[str, pages.Page], cited: list[tuple[str, str]]
+    src_by_id: dict[str, pages.Page], cited: list[tuple[str, str]], existing: object = None,
 ) -> tuple[list[dict], list[str]]:
     """(OKF `sources` entries, footnote-definition lines) for a claim's
     `(ref, role)` citations, deduped, in order.
@@ -551,9 +552,13 @@ def _attribution(
     """
     entries: list[dict] = []
     defs: list[str] = []
+    prior = [entry for entry in pages.as_list(existing) if isinstance(entry, dict)]
+    by_id = {str(entry["id"]): entry for entry in prior if entry.get("id")}
     for sid, (labels, role) in _group_refs(cited).items():
         page = src_by_id.get(sid)
-        entry: dict = {"id": sid}
+        entry = {**by_id.get(sid, {}), "id": sid}
+        entry.pop("role", None)
+        entry.pop("excerpts", None)
         if role != DEFAULT_CITATION_ROLE:
             entry["role"] = role
         if labels:
@@ -562,14 +567,16 @@ def _attribution(
             defs.append(f"[^{sid}]: {sid} (not captured)")
         else:
             anchor = f"#{passages.anchor_for(labels[0])}" if len(labels) == 1 else ""
-            entry["resource"] = f"/references/{page.slug}.md{anchor}"
+            target = quote(page.path.name) + anchor
+            entry["resource"] = f"/references/{target}"
             title = str(page.fm.get("title") or "")
             if title:
                 entry["title"] = title
-            link = f"[{title or sid}](../references/{page.slug}.md{anchor})"
+            link = f"[{title or sid}](../references/{target})"
             pinned = f" — {', '.join(labels)}" if labels else ""
             defs.append(f"[^{sid}]: {link}{pinned}")
         entries.append(entry)
+    entries.extend(entry for entry in prior if not entry.get("id"))
     return entries, defs
 
 
@@ -1046,7 +1053,7 @@ def set_claim_status(
                 "--method adversarial|recomputation`"
             )
             raise SystemExit(msg)
-    entries, defs = _attribution(src_by_id, cited_refs)
+    entries, defs = _attribution(src_by_id, cited_refs, page.fm.get("sources"))
     old_status = str(page.fm.get("status") or "")
     page.fm["status"] = status
     page.fm["sources"] = entries
@@ -1088,8 +1095,9 @@ def _write_sources(
     """
     refs = [(str(ref), role) for ref, role in cited]
     src_by_id = _source_pages_by_id(root)
-    entries, defs = _attribution(src_by_id, refs)
+    entries, defs = _attribution(src_by_id, refs, page.fm.get("sources"))
     page.fm["sources"] = entries
+    pages.mark_generated(page.fm)
     page.fm.pop("supports", None)
     _set_corroboration(page.fm, [p.fm for p in src_by_id.values()])
     body = _apply_attribution(page.body, refs, defs)
@@ -1296,6 +1304,7 @@ def add_claim_derivation(
             if node_page is not None:
                 frontier.extend(derivation_ids(node_page.fm))
     page.fm["derives_from"] = current + added
+    pages.mark_generated(page.fm)
     pages.write_page(page.path, page.fm, page.body)
     manifest.touch_updated(root)
     _regenerate_views(root)
@@ -1320,6 +1329,7 @@ def remove_claim_derivation(root: Path, claim_id: str, ancestor_id: str) -> page
         page.fm["derives_from"] = keep
     else:
         page.fm.pop("derives_from", None)
+    pages.mark_generated(page.fm)
     pages.write_page(page.path, page.fm, page.body)
     manifest.touch_updated(root)
     _regenerate_views(root)
@@ -1337,7 +1347,7 @@ def verify_claim(
     basis_against: list[str] | None = None,
 ) -> pages.Page:
     """Record a verification on a claim (A2): append a {by, at, method,
-    against, note} event to the `verified:` frontmatter list — OKF v0.2 §5.2
+    against, note} event to the `verified:` frontmatter list — OKF v0.3 §5.2
     verification events (by/at drive consumer trust tiers), with flip's
     method/against/note riding along as extension keys. Append-only — records
     are added, never edited — and never touches sources or corroboration.
@@ -1358,7 +1368,7 @@ def verify_claim(
         )
     basis_record = make_basis(root, basis, basis_against)
     page = _find_claim(root, claim_id)
-    record: dict = {"by": util.detect_actor(), "at": util.utc_now(), "method": method}
+    record: dict = {**util.generated_now(), "method": method}
     refs = [str(a) for a in pages.as_list(against)]
     if refs:
         record["against"] = refs
@@ -1496,7 +1506,7 @@ def record_test(
     would_detect?, if_absent?, result, against?, note?, at, by} record to
     `tests:`.
 
-    This is the axis `verified:` cannot carry. `verified:` is OKF v0.2 §5.2's
+    This is the axis `verified:` cannot carry. `verified:` is OKF v0.3 §5.2's
     key and OKF defines its entries as *verification* events — a test that
     found the error is not a verification, and writing one there would make
     every OKF consumer read a refutation as a confirmation. So failures live
@@ -1650,8 +1660,8 @@ def declare_rivals(root: Path, claim_id: str, other_id: str, because: str) -> li
 def supersede_claim(
     root: Path, claim_id: str, successor_id: str, because: str
 ) -> tuple[pages.Page, str]:
-    """Concede a claim to its successor: write `superseded_by`, register the
-    two as rivals, and set `status: superseded` (SPEC §7.1).
+    """Record the successor claim, register the two as rivals, and set
+    `status: superseded` (SPEC §7.1).
 
     The only route to `superseded`, because Lakatos's elimination criterion is
     comparative (p.69) and a bare status change is the non-comparative move
@@ -1690,7 +1700,15 @@ def supersede_claim(
     _append_rival(page, successor_id, because)
     if _append_rival(successor, claim_id, because):
         pages.write_page(successor.path, successor.fm, successor.body)
-    page.fm["superseded_by"] = successor_id
+    legacy_key = "superseded_by"
+    legacy_bundle = okf_spec.is_legacy(manifest.load_manifest(root).okf_version)
+    legacy_value = page.fm.get(legacy_key)
+    if legacy_bundle and (legacy_value is None or legacy_value == successor_id):
+        page.fm[legacy_key] = successor_id
+    else:
+        if legacy_value == successor_id and page.fm.get("status") != "deprecated":
+            del page.fm[legacy_key]
+        page.fm[stance.SUCCESSOR_KEY] = successor_id
     pages.write_page(page.path, page.fm, page.body)
     updated = set_claim_status(root, claim_id, "superseded")
     events.emit(root, "claim.supersede", claim_id, successor=successor_id, because=because)

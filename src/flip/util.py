@@ -162,8 +162,9 @@ def today() -> str:
 
 
 def generated_now() -> dict:
-    """OKF v0.2 `generated` mapping: who produced the content, and when."""
-    return {"by": detect_actor(), "at": utc_now()}
+    """OKF `generated` mapping for a meaningful content change."""
+    at = datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+    return {"by": detect_actor(), "at": at}
 
 
 def stamp_slug() -> str:

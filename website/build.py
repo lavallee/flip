@@ -986,6 +986,21 @@ def build_spec(sections: dict[str, dict], frontmatter_seen: dict[str, list[str]]
 # ---------------------------------------------------------------------------
 
 
+def stamp_release_link(version: str) -> None:
+    """Keep the static homepage link and package version in lockstep."""
+    home = SITE / "index.html"
+    text = home.read_text(encoding="utf-8")
+    stamped, count = re.subn(
+        r'<a data-release href="https://github[.]com/lavallee/flip/releases/tag/v[^"]+">Flip v[^<]+</a>',
+        f'<a data-release href="https://github.com/lavallee/flip/releases/tag/v{version}">Flip v{version}</a>',
+        text,
+    )
+    if count != 1:
+        raise BuildError("expected one release link on the homepage")
+    if stamped != text:
+        home.write_text(stamped, encoding="utf-8")
+
+
 def main() -> int:
     env_base = {k: v for k, v in os.environ.items() if k not in {"FLIP_NOTEBOOK", "FLIP_ACTOR", "FLIP_HOME"}}
     project = read_pyproject()["project"]
@@ -1021,6 +1036,7 @@ def main() -> int:
         "cli": cli_map(),
     }
 
+    stamp_release_link(coordinates["version"])
     DATA.mkdir(parents=True, exist_ok=True)
     for name, global_name, payload in (
         ("flip", "__FLIP_META__", coordinates),

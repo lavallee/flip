@@ -165,9 +165,9 @@ _OKF_CLAIM = re.compile(r"\bOKF\s+v?(\d+\.\d+)|\bokf_version:\s*[\"']?(\d+\.\d+)
 
 # Prose that legitimately names an older OKF release, with the reason.
 OKF_ALLOW = {
-    # Explains what changed between OKF v0.1 and v0.2 — naming the old release
-    # is the whole subject of the page.
-    "docs/wiki-alignment.md",
+    # The archived proposal and the compatibility review quote previous versions.
+    "docs/okf-provenance-profile.md",
+    "docs/okf-v03.md",
 }
 
 

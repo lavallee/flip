@@ -31,6 +31,7 @@ from . import (
     integrations,
     leads as leads_mod,
     loop as loop_mod,
+    manifest,
     pages,
     doctor as doctor_mod,
     export as export_mod,
@@ -297,7 +298,7 @@ def new(slug: str, kind: str, title: str, visibility: str | None, dest: Path | N
     if canonical is not None:
         kind = canonical
     path = scaffold.create_notebook(dest, slug, kind, title=title, visibility=visibility)
-    click.echo(f"created {kind} notebook '{slug}' at {path}")
+    click.echo(f"created {kind} notebook '{slug}' at {path} · OKF v{manifest.OKF_VERSION}")
     click.echo(f"actor: {util.detect_actor()}")
     _autobind_new_notebook(path, slug)
     if not integrations.config_path().exists():
@@ -2314,7 +2315,7 @@ def claim_supersede(claim_id: str, successor_id: str, because: str) -> None:
     The only route to `status: superseded`, and the reason is Lakatos's
     elimination criterion (p.69): eliminating a position is comparative, so a
     bare status change — "this one stopped working out" — is the move he says
-    is not available. Writes `superseded_by`, registers the two claims as
+    is not available. Records the successor ID, registers the two claims as
     rivals, and sets the status, in one go.
 
     The claim keeps its page and its id forever, as every let-go claim does.
@@ -2957,16 +2958,14 @@ def index(roots: tuple[Path, ...]) -> None:
 
 
 @main.command()
-def migrate() -> None:
-    """Upgrade a notebook in place to the current profile version.
+@click.option("--dry-run", is_flag=True, help="Preview the migration without writing files.")
+def migrate(dry_run: bool) -> None:
+    """Upgrade a notebook's OKF format and Flip profile in place.
 
-    v0.3 notebooks (notebook.toml + JSONL entity ledgers): the manifest moves
-    into the root index.md frontmatter and every source/claim/decision/
-    question/session becomes an entity page, preserving ids and fields.
-    v0.4 notebooks: the manifest gains a uid and links.beat moves to the
-    canonical ':' separator (stored '#' refs are still rewritten, though
-    '#' reads were removed in 0.10).
-    Resumable if interrupted; run `flip doctor` afterwards.
+    Existing notebooks can keep their OKF version. Preview any path, metadata,
+    and source judgment updates with --dry-run. Very old notebooks with
+    notebook.toml and entity ledgers are converted to Markdown pages.
+    Run flip doctor after applying a migration.
     """
     cwd = Path.cwd().resolve()
     root = next(
@@ -2975,15 +2974,27 @@ def migrate() -> None:
     if root is None:
         # No v0.3 root above us: let migrate explain (already-v0.4 vs not a notebook).
         root = find_notebook_root_pinned() or cwd
+    if dry_run:
+        click.echo(f"Migration preview for {root} (read-only)")
+        for change in migrate_mod.preview(root):
+            click.echo(f"  {change}")
+        return
+    before = manifest.load_manifest(root).okf_version if util.is_notebook_root(root) else None
     counts = migrate_mod.migrate(root)
+    after = manifest.load_manifest(root).okf_version
     summary = ", ".join(
         f"{n} {name.replace('_', ' ')}"
         for name, n in counts.items()
-        if isinstance(n, int) and (n or name != "already_migrated")
+        if isinstance(n, int) and n
     )
-    click.echo(f"migrated {root} · {summary}")
-    click.echo("entity pages: references/ claims/ decisions/ questions/ sessions/ — "
-               "run `flip doctor` to audit the result")
+    changes = [f"migrated {root}"]
+    if after != before and after:
+        previous = f"v{before}" if before else "undeclared"
+        changes.append(f"OKF {previous} → v{after}")
+    if summary:
+        changes.append(summary)
+    click.echo(" · ".join(changes))
+    click.echo("Run `flip doctor` to audit the result.")
 
 
 @main.group(cls=SuggestGroup)

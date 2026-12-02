@@ -1,7 +1,7 @@
 """OKF export — a policy filter over the bundle the notebook already is (SPEC §17).
 
 Since v0.4 a flip notebook IS a conformant OKF knowledge bundle at rest
-(v0.2 as of profile 0.7),
+(OKF v0.3 for new notebooks),
 so exporting one is no longer a format transform: it is a **copy for outside
 consumption**, honoring the manifest policy. `visibility` gates the export
 (refuse unless `public` or `--include-private`); `source_trail_public`
@@ -95,15 +95,20 @@ def _payload_files(root: Path, dest: Path, full_trail: bool) -> list[Path]:
     export must not ship raw custody bytes riding inside an old full-trail
     copy."""
     dest = dest.resolve()
-    nested_exports = _export_dirs(root)
+    bundle_root = root.resolve()
+    nested_exports = [p.resolve() for p in _export_dirs(root)]
     out: list[Path] = []
     for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        if path.resolve().is_relative_to(dest):
-            continue
-        if any(path.is_relative_to(d) for d in nested_exports):
-            continue
         rel = path.relative_to(root)
-        if _included(rel.parts, full_trail):
+        if not _included(rel.parts, full_trail):
+            continue
+        resolved = path.resolve()
+        if not resolved.is_relative_to(bundle_root) or resolved.is_relative_to(dest):
+            continue
+        if any((bundle_root / rel).is_relative_to(d) or resolved.is_relative_to(d)
+               for d in nested_exports):
+            continue
+        if _included(resolved.relative_to(bundle_root).parts, full_trail):
             out.append(rel)
     return out
 
@@ -213,6 +218,8 @@ def export_okf(
             "--include-private"
         )
     full_trail = include_private or bool(m.policy.get("source_trail_public", False))
+    if root.resolve().is_relative_to(dest.resolve()):
+        raise SystemExit(f"{dest} contains the notebook; pick a destination outside that tree")
 
     _regenerate_views(root)
 

@@ -35,6 +35,7 @@ from pathlib import Path
 
 from . import pages, scaffold, util, views
 from .manifest import STATUSES, load_manifest, require_valid_slug, save_manifest
+from .okf_spec import OKF_VERSION
 from .util import ROOT_FILE, today
 
 FLIP_BEAT_VERSION = "0.1"
@@ -133,6 +134,7 @@ class Beat:
     weights: dict = field(default_factory=lambda: dict(DEFAULT_WEIGHTS))
     # Unknown frontmatter keys, preserved verbatim across load/save.
     extras: dict = field(default_factory=dict)
+    okf_version: str | None = OKF_VERSION
 
 
 def load_beat(root: Path) -> Beat:
@@ -147,7 +149,8 @@ def load_beat(root: Path) -> Beat:
         raise SystemExit(
             f"{path}: frontmatter missing required key 'slug' — add e.g. slug: my-beat"
         )
-    b = Beat(slug=fm["slug"])
+    declaration = fm.get("okf_version")
+    b = Beat(slug=fm["slug"], okf_version=str(declaration) if declaration is not None else None)
     for key in ("mission", "status", "created", "updated"):
         if key in fm and fm[key] is not None:
             setattr(b, key, str(fm[key]))
@@ -163,7 +166,10 @@ def load_beat(root: Path) -> Beat:
 
 
 def beat_frontmatter(b: Beat) -> dict:
-    fm: dict = {"okf_version": "0.2", "flip_beat": FLIP_BEAT_VERSION, "slug": b.slug}
+    fm: dict = {}
+    if b.okf_version is not None:
+        fm["okf_version"] = b.okf_version
+    fm.update(flip_beat=FLIP_BEAT_VERSION, slug=b.slug)
     if b.mission:
         fm["mission"] = b.mission
     fm["status"] = b.status

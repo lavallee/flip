@@ -1,17 +1,30 @@
 # Migrating older notebooks
 
-Run `flip migrate` from anywhere inside an older notebook, then audit the
-result:
+Start inside the notebook. `flip show` reports its OKF version, and
+`flip migrate --dry-run` previews the upgrade and names affected pages.
+
+```bash
+flip show
+flip migrate --dry-run
+```
+
+Existing notebooks can keep their declared OKF version. If you choose to
+upgrade, commit the notebook or take a backup so you can review the changes.
+Migration runs in place and can resume after an interruption.
 
 ```bash
 flip migrate
 flip doctor
 ```
 
-Migration is in-place and resumable. Back up or commit the notebook first so
-the resulting diff is reviewable.
+## OKF notebook formats
 
-## v0.3 JSONL notebooks
+New notebooks use OKF v0.3. On upgrade, Flip makes successful legacy root
+fallback paths explicit and preserves existing review events. An OKF reader
+may report a lower trust tier if a page has changed since its last review.
+See the [OKF compatibility guide](okf-v03.md) for the full version comparison.
+
+## Legacy Flip JSONL notebooks
 
 A pre-page notebook has `notebook.toml` at its root and entity JSONL ledgers.
 Migration:

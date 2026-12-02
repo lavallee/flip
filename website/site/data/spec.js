@@ -1,5 +1,5 @@
 window.__FLIP_SPEC__ = {
-  "generated": "2026-11-24T13:58:44+00:00",
+  "generated": "2026-12-02T18:19:40+00:00",
   "sections": [
     {
       "number": "1",
@@ -169,6 +169,7 @@ window.__FLIP_SPEC__ = {
         "load_bearing",
         "sources",
         "status",
+        "status_set",
         "tests",
         "type"
       ]

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Give flip to your agent</title>
+<title>Quick start · Flip</title>
 <meta name="description" content="Give flip to your agent, install the plugin, then direct source-grounded research conversationally.">
 <link rel="icon" href="lib/artoo-kit/favicon.svg">
 <link rel="stylesheet" href="lib/artoo-kit/tokens.css">
@@ -16,40 +16,40 @@
 
 <nav class="site-nav" aria-label="Primary">
   <a class="brand" href="index.html">flip</a>
-  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">menu</button>
-  <div class="nav-links">
-    <a href="flipbook.html">Flipbook</a>
+  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">Menu</button>
+  <div class="nav-links" id="primary-navigation">
+    <a href="index.html">Home</a>
+    <a href="start.html" aria-current="page">Quick start</a>
+    <a href="notebook.html">Sample notebook</a>
+    <a href="flipbook.html">Replay</a>
     <a href="spec.html">Format</a>
-    <a href="start.html" aria-current="page">Start</a>
     <a href="https://github.com/lavallee/flip">GitHub</a>
   </div>
-  <button data-theme-toggle class="nav-toggle spacer" type="button" aria-label="Toggle light or dark theme">theme</button>
+  <button data-theme-toggle class="nav-toggle spacer" type="button" aria-label="Toggle light or dark theme">Theme</button>
 </nav>
 
-<main class="page page--narrow">
+<main class="page page--narrow guide-page">
+  <nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="index.html">Flip</a> / Quick start</nav>
 
   <header>
-    <p class="section-kicker">Start</p>
-    <h1>Give flip to your agent</h1>
+    <h1>Quick start</h1>
     <p class="lede">Install the plugin in the harness where research already
       happens, then direct the work the way you already do. The agent handles the
       CLI and maintains the notebook; you steer the investigation.</p>
   </header>
 
-  <section id="orientation" class="orientation-section">
-    <p class="section-kicker">Orientation</p>
-    <h2>Give the agent the map</h2>
-    <p>The guide explains flip's capabilities, contracts, and place alongside
-      the repository's existing research systems.</p>
-    <p><a class="btn btn--solid handoff-cta"
-      href="https://raw.githubusercontent.com/lavallee/flip/main/docs/agent-orientation.md"
-      data-copy-text="Read https://raw.githubusercontent.com/lavallee/flip/main/docs/agent-orientation.md and use flip as the reporting layer for research in this repository. Work with the sources and systems already here. Handle setup, keep the material and provenance the work relies on, and leave notebooks another agent can inspect and continue."
-      data-copied-label="Copied — paste it into your agent">Copy a prompt for your agent</a></p>
-  </section>
+  <nav class="guide-contents" aria-label="On this page">
+    <ol>
+      <li><a href="#install">Install Flip</a></li>
+      <li><a href="#first-question">Give your agent an assignment</a></li>
+      <li><a href="#upgrade">Upgrade an existing notebook</a></li>
+      <li><a href="#orientation">Share the agent orientation guide</a></li>
+      <li><a href="#under-the-hood">See the commands your agent runs</a></li>
+    </ol>
+  </nav>
 
   <section id="install">
-    <p class="section-kicker">Install</p>
-    <h2>Add flip to the harness</h2>
+    <h2>Install Flip</h2>
     <p>In Claude Code or Codex, the easy path is two commands, a new session, and a
       research assignment. When the first notebook begins, the creation skill checks
       for the standalone CLI and guides that one-time installation if needed.</p>
@@ -91,6 +91,32 @@ flip --version</code></div>
       and workflow, follows flip's visible orient → select → open → work →
       check → close loop, and keeps using the repository's existing source,
       retrieval, and publishing systems.</p>
+  </section>
+
+  <section id="upgrade" class="prose">
+    <h2>Upgrade an existing notebook</h2>
+    <p>Update the Flip CLI first. For a standalone install managed with uv, run:</p>
+    <div class="cmd"><code>uv tool upgrade flip-notebook
+flip --version</code></div>
+    <p>New notebooks use OKF v0.3. Existing notebooks can keep their current
+      version. From inside a notebook, check the version and preview the optional upgrade:</p>
+    <div class="cmd"><code>flip show
+flip migrate --dry-run</code></div>
+    <p>The preview lists the proposed changes without writing files. When you’re
+      ready, run <code>flip migrate</code> and <code>flip doctor</code>. A successful
+      upgrade reports the version change. The next preview says “Nothing to migrate.”</p>
+    <p><a href="https://github.com/lavallee/flip/blob/main/docs/okf-v03.md">Read the OKF compatibility guide</a></p>
+  </section>
+
+  <section id="orientation" class="orientation-section">
+    <p class="section-kicker">Orientation</p>
+    <h2>Give the agent the map</h2>
+    <p>The guide explains flip's capabilities, contracts, and place alongside
+      the repository's existing research systems.</p>
+    <p><a class="btn btn--solid handoff-cta"
+      href="https://raw.githubusercontent.com/lavallee/flip/main/docs/agent-orientation.md"
+      data-copy-text="Read https://raw.githubusercontent.com/lavallee/flip/main/docs/agent-orientation.md and use flip as the reporting layer for research in this repository. Work with the sources and systems already here. Handle setup, keep the material and provenance the work relies on, and leave notebooks another agent can inspect and continue."
+      data-copied-label="Copied — paste it into your agent">Copy a prompt for your agent</a></p>
   </section>
 
   <section class="prose">
@@ -215,7 +241,7 @@ flip doctor</code></div>
       <a href="https://github.com/lavallee/flip/blob/main/docs/agent-orientation.md">Agent orientation</a> ·
       <a href="https://github.com/lavallee/flip-examples">Example notebooks</a> ·
       <a href="https://pypi.org/project/flip-notebook/">PyPI</a> ·
-      <a href="https://lyra-forge.com/">Lyra Forge</a> ·
+      <a href="https://lyra-forge.com/">Studio</a> ·
       <a href="https://www.lyra-tk.com/">Lyra TK</a>
     </p>
   </div>

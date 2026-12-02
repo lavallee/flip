@@ -44,7 +44,7 @@ def test_create_beat_writes_index_and_beat_md_only(tmp_path):
 def test_create_beat_manifest_shape(tmp_path):
     root = make_beat(tmp_path)
     fm = pages.read_page(root / "index.md").fm
-    assert fm["okf_version"] == "0.2"
+    assert fm["okf_version"] == "0.3"
     assert fm["flip_beat"] == "0.1"
     assert fm["slug"] == "county"
     assert fm["mission"] == "Cover the county"
