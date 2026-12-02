@@ -98,6 +98,13 @@ For a copy-and-run CLI exercise, use the [CLI quickstart](quickstart.md). For
 the evidence rules after the first success, continue to the
 [Evidence workflow](evidence-workflow.md).
 
+## Updating an existing notebook
+
+Run `flip show` inside the notebook to see its OKF version. Existing notebooks
+can keep their version. If you want to upgrade one, start with
+`flip migrate --dry-run` to see what the migration would touch. Read the
+[OKF compatibility guide](okf-v03.md) for what changes and when to upgrade.
+
 ## Update or remove
 
 Claude Code:

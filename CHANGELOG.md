@@ -6,6 +6,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `flip show` displays the notebook’s OKF version. `flip migrate --dry-run`
+  previews format and profile changes without writing files.
+
 ### Changed
 
 - New Flip notebooks and beats declare OKF v0.3. `flip migrate` upgrades

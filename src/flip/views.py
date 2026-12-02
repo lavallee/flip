@@ -25,7 +25,7 @@ from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import claims, directives, pages, stance
+from . import claims, directives, okf_spec, pages, stance
 from . import sources as sources_mod
 from .manifest import Manifest, load_manifest, save_manifest
 from .profiles import Profile, load_profile
@@ -349,6 +349,7 @@ def hot_view(root: Path, as_data: bool = False) -> str | dict:
         return {
             "slug": m.slug,
             "kind": m.kind,
+            "okf_version": m.okf_version,
             "status": m.status,
             "updated": m.updated,
             "idle_days": idle,
@@ -363,7 +364,10 @@ def hot_view(root: Path, as_data: bool = False) -> str | dict:
     # Directives open the view, uncapped and unclipped: they are instructions
     # from a person about how to do everything listed below them.
     lines = directives.render_block(standing)
-    lines.append(" · ".join([m.slug, m.kind, m.status + _idle_suffix(idle), m.updated]))
+    okf_label = f"OKF v{m.okf_version}" if m.okf_version else "OKF version undeclared"
+    lines.append(" · ".join([m.slug, m.kind, m.status + _idle_suffix(idle), m.updated, okf_label]))
+    if okf_spec.is_legacy(m.okf_version):
+        lines.append(f"  Optional OKF v{okf_spec.OKF_VERSION} upgrade · flip migrate --dry-run")
     # Each roster is capped: the hot view is the resume-here screen, and a
     # screen has a size by definition. Measured failure mode: a notebook whose
     # steady state was "everything answered, everything watched" rendered a

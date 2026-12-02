@@ -462,9 +462,10 @@ def _upgrade_profile(root: Path) -> dict:
     return counts
 
 
-def _upgrade_okf_paths(root: Path) -> None:
+def _upgrade_okf_paths(root: Path, *, dry_run: bool = False) -> list[str]:
     """Keep file-relative targets and make successful legacy fallbacks explicit."""
     root = root.resolve()
+    changed_paths = []
     for path in okf_spec.authored_markdown(root):
         if path.name in pages.RESERVED:
             continue
@@ -494,7 +495,10 @@ def _upgrade_okf_paths(root: Path) -> None:
                 )
                 changed = True
         if changed:
-            pages.write_page(path, fm, page.body)
+            changed_paths.append(path.relative_to(root).as_posix())
+            if not dry_run:
+                pages.write_page(path, fm, page.body)
+    return changed_paths
 
 
 # --- OKF v0.2 page layout (profile 0.7) ------------------------------------
@@ -548,7 +552,7 @@ def _upgrade_claim_fm(fm: dict, body: str, src_by_id: dict[str, pages.Page]) -> 
     return fm, body, changed
 
 
-def _upgrade_pages_okf02(root: Path) -> dict:
+def _upgrade_pages_okf02(root: Path, *, dry_run: bool = False) -> dict:
     """Rewrite entity pages in place to the OKF v0.2 layout (profile 0.7):
     flat `timestamp`/`actor` fold into `generated: {by, at}` on every page,
     and claims get the full shape change (_upgrade_claim_fm). Idempotent —
@@ -573,8 +577,9 @@ def _upgrade_pages_okf02(root: Path) -> dict:
                 fm, body, claim_changed = _upgrade_claim_fm(fm, body, src_by_id)
                 changed = changed or claim_changed
             if changed:
-                pages.write_page(path, fm, body)
                 count += 1
+                if not dry_run:
+                    pages.write_page(path, fm, body)
     return {"pages_okf02": count}
 
 
@@ -698,6 +703,63 @@ def _upgrade_support_0_8(root: Path) -> dict:
 # --- the migration --------------------------------------------------------
 
 
+def preview(root: Path) -> list[str]:
+    """Describe the migration using its read-only page checks."""
+    if (root / NOTEBOOK_TOML).is_file():
+        return [
+            "Convert notebook.toml and the legacy entity ledgers to Markdown pages.",
+            f"Bring the notebook to Flip profile {manifest.FLIP_PROFILE_VERSION} "
+            f"and OKF v{manifest.OKF_VERSION}.",
+        ]
+    m = _load_page_notebook(root)
+    changes = []
+    if okf_spec.is_legacy(m.okf_version):
+        current = f"v{m.okf_version}" if m.okf_version else "undeclared"
+        affected = sorted(_upgrade_okf_paths(root, dry_run=True))
+        count = len(affected)
+        if not affected:
+            details = "No existing pages need path or successor-field updates."
+        else:
+            noun = "page" if count == 1 else "pages"
+            details = f"{count} existing {noun} need{'s' if count == 1 else ''} path or successor-field updates."
+        changes.append(f"OKF {current} → v{manifest.OKF_VERSION}. {details}")
+        changes.extend(f"  {path}" for path in affected[:5])
+        if count > 5:
+            changes.append(f"  … and {count - 5} more")
+    if m.flip_version != manifest.FLIP_PROFILE_VERSION:
+        current = m.flip_version or "undeclared"
+        changes.append(f"Flip profile {current} → {manifest.FLIP_PROFILE_VERSION}.")
+    if not m.uid:
+        changes.append("Assign a persistent notebook ID.")
+    if _beat_link_fix(m.links) is not None:
+        changes.append("Update the link to the notebook's beat.")
+    needs_pass, parked = _pre_08_source_pages(root)
+    # Execution checks this gate before trying the older layout pass.
+    if changes or needs_pass:
+        older_pages = _upgrade_pages_okf02(root, dry_run=True)["pages_okf02"]
+        if older_pages:
+            changes.append(f"Update the older metadata layout on {older_pages} page(s).")
+    if needs_pass:
+        changes.append(
+            f"Update {len(needs_pass)} source page(s) with legacy judgment fields. "
+            "Some sources may need regrading."
+        )
+    if not changes:
+        changes.append("Nothing to migrate.")
+    if parked:
+        changes.append(f"{len(parked)} source page(s) already await regrading.")
+    return changes
+
+
+def _load_page_notebook(root: Path) -> manifest.Manifest:
+    if not is_notebook_root(root):
+        raise SystemExit(
+            f"{root} is not a flip notebook (no {NOTEBOOK_TOML} to migrate and no "
+            f"{ROOT_FILE} with flip manifest frontmatter)"
+        )
+    return manifest.load_manifest(root)
+
+
 def migrate(root: Path) -> dict:
     """Upgrade the notebook at `root` to the current profile, in place.
 
@@ -721,12 +783,7 @@ def migrate(root: Path) -> dict:
         counts.update(_upgrade_support_0_8(root))
         counts.update(_upgrade_profile(root))
         return counts
-    if not is_notebook_root(root):
-        raise SystemExit(
-            f"{root} is not a flip notebook (no {NOTEBOOK_TOML} to migrate and no "
-            f"{ROOT_FILE} with flip manifest frontmatter)"
-        )
-    m = manifest.load_manifest(root)
+    m = _load_page_notebook(root)
     needs_pass, parked = _pre_08_source_pages(root)
     if (m.uid and m.flip_version == manifest.FLIP_PROFILE_VERSION
             and not okf_spec.is_legacy(m.okf_version)

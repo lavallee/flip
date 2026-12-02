@@ -1,5 +1,6 @@
 """Regressions at the OKF version, edit, and render boundaries."""
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def run(tmp_path, monkeypatch):
 
 
 def test_migrate_preserves_legacy_targets_and_foreign_fields(tmp_path, run, monkeypatch):
-    run("new", "sample")
+    assert "OKF v0.3" in run("new", "sample")
     root = tmp_path / "sample"
     monkeypatch.chdir(root)
     index = pages.read_page(root / "index.md")
@@ -59,7 +60,23 @@ def test_migrate_preserves_legacy_targets_and_foreign_fields(tmp_path, run, monk
 
     run("log", "About to migrate")
     assert pages.read_page(index.path).fm["okf_version"] == "0.2"
-    run("migrate")
+    status = run("show")
+    assert "OKF v0.2" in status
+    assert "Optional OKF v0.3 upgrade · flip migrate --dry-run" in status
+    assert json.loads(run("show", "--json"))["okf_version"] == "0.2"
+
+    before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    preview = run("migrate", "--dry-run")
+    assert "read-only" in preview and "OKF v0.2 → v0.3" in preview
+    assert "2 existing pages need path or successor-field updates" in preview
+    assert "analysis/table.md" in preview and "claims/prior.md" in preview
+    assert {p: p.read_bytes() for p in root.rglob("*") if p.is_file()} == before
+
+    assert "OKF v0.2 → v0.3" in run("migrate")
+    status = run("show")
+    assert "OKF v0.3" in status and "dry-run" not in status
+    assert json.loads(run("show", "--json"))["okf_version"] == "0.3"
+    assert "Nothing to migrate." in run("migrate", "--dry-run")
 
     expected = {
         **fm,
@@ -110,8 +127,6 @@ def test_rename_updates_okf_paths_without_rewriting_external_or_unknown_fields(
 
 
 def test_current_trust_is_visible_and_rechecks_meaningful_claim_edits(tmp_path, run, monkeypatch):
-    import json
-
     run("new", "sample")
     root = tmp_path / "sample"
     monkeypatch.chdir(root)
@@ -225,3 +240,12 @@ def test_legacy_notebook_can_be_shared_and_exported_before_migration(tmp_path, r
     assert after["x-flip-superseded-by"] == "C2"
     assert after["load_bearing"] is False
     assert (nested / "claim.md").read_bytes() == nested_page
+
+
+def test_dry_run_describes_ledger_conversion_without_creating_files(tmp_path, run):
+    legacy = tmp_path / "notebook.toml"
+    legacy.write_text('slug = "legacy"\n', encoding="utf-8")
+    mode = run("migrate", "--dry-run")
+    assert "Convert notebook.toml and the legacy entity ledgers" in mode
+    assert "OKF v0.3" in mode
+    assert set(tmp_path.iterdir()) == {legacy}

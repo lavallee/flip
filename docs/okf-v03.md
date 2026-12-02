@@ -37,8 +37,17 @@ meaning, and ordinary saves write them back as booleans.
 
 ## Upgrade an existing notebook
 
-Run `flip migrate` in the notebook, then `flip doctor` and review the Git
-diff. Migration changes the declaration after processing the notebook’s
+`flip show` displays the version stored in the notebook. Older notebooks
+show how to preview the optional upgrade. `flip show --json`
+exposes the stored version as `okf_version`.
+
+Run `flip migrate --dry-run` to see the version change, a count of existing
+pages with OKF path or successor updates, and any older Flip profile work.
+The preview makes no writes. For very old notebooks with `notebook.toml`, it
+summarizes the ledger conversion.
+
+When ready, run `flip migrate` in the notebook, then `flip doctor` and
+review the Git diff. Migration changes the declaration after processing the notebook’s
 authored pages. Migrate independently nested notebooks from their own roots.
 Existing exports retain their original version until
 regenerated from an upgraded notebook. Ordinary saves preserve the declared

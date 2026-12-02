@@ -93,14 +93,17 @@ def source_page(
 # --- hot_view ---------------------------------------------------------------
 
 
-def test_hot_view_empty_notebook_is_just_the_manifest_line(tmp_path):
+def test_hot_view_empty_notebook_displays_legacy_okf_upgrade(tmp_path):
     root = make_notebook(tmp_path)
     text = hot_view(root)
     # updated 2026-07-09 is in the past, so the line carries an idle age (C3);
     # computed from idle_days so the assertion holds on any run date.
     idle = idle_days("2026-07-09")
     status = "active" + (f" · idle {idle}d" if idle else "")
-    assert text == f"test · scout · {status} · 2026-07-09"
+    assert text.splitlines() == [
+        f"test · scout · {status} · 2026-07-09 · OKF v0.1",
+        "  Optional OKF v0.3 upgrade · flip migrate --dry-run",
+    ]
     assert "OPEN QUESTIONS" not in text
     assert "RECENT LOG" not in text
 
