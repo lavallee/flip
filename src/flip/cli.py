@@ -2314,7 +2314,7 @@ def claim_supersede(claim_id: str, successor_id: str, because: str) -> None:
     The only route to `status: superseded`, and the reason is Lakatos's
     elimination criterion (p.69): eliminating a position is comparative, so a
     bare status change — "this one stopped working out" — is the move he says
-    is not available. Writes `superseded_by`, registers the two claims as
+    is not available. Writes `x-flip-superseded-by`, registers the two claims as
     rivals, and sets the status, in one go.
 
     The claim keeps its page and its id forever, as every let-go claim does.
@@ -2966,6 +2966,7 @@ def migrate() -> None:
     v0.4 notebooks: the manifest gains a uid and links.beat moves to the
     canonical ':' separator (stored '#' refs are still rewritten, though
     '#' reads were removed in 0.10).
+    Also upgrades older OKF declarations and preserves legacy path targets.
     Resumable if interrupted; run `flip doctor` afterwards.
     """
     cwd = Path.cwd().resolve()

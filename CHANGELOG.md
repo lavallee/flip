@@ -6,6 +6,15 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- New Flip notebooks and beats declare OKF v0.3. `flip migrate` upgrades
+  older notebook declarations after preserving the targets of legacy path fields.
+- The second JSON render contract reports current OKF trust and staleness on
+  claims and sources. Citation changes advance the claim’s generation timestamp.
+- Entity renames keep OKF path fields and Markdown links pointing at the renamed
+  page. Claim supersession uses a Flip extension key for the successor ID.
+
 ## [0.27.0] — 2026-11-24
 
 ### Added

@@ -172,6 +172,7 @@ def _copy_payload(payload: Path, dest: Path) -> None:
     export marker, and any nested export copy (a bag or OKF bundle riding
     inside the source is a copy of custody bytes, never notebook payload —
     same rule as registry/export)."""
+    resolved_payload = payload.resolve()
     for dirpath, dirnames, filenames in os.walk(payload):
         directory = Path(dirpath)
         if directory != payload and any(
@@ -183,9 +184,14 @@ def _copy_payload(payload: Path, dest: Path) -> None:
         for name in sorted(filenames):
             if name == STATE_FILE:
                 continue  # labels the source as an okf export; not content
-            target = dest / (directory / name).relative_to(payload)
+            source = directory / name
+            if source.is_symlink() and (
+                not source.resolve().is_relative_to(resolved_payload) or not source.is_file()
+            ):
+                continue
+            target = dest / source.relative_to(payload)
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(directory / name, target)
+            shutil.copy2(source, target)
 
 
 def _summary(dest: Path, slug: str, handle: str, rel: str, uid: str) -> dict:

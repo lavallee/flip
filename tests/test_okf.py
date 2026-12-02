@@ -505,3 +505,21 @@ def test_announce_appends_and_replaces_marker_block(tmp_path):
     export_okf(nb, tmp_path / "bundle", announce=agents)
     text = agents.read_text(encoding="utf-8")
     assert text.count(MARKER_START) == 1 and text.count(MARKER_END) == 1
+
+
+def test_export_never_copies_outside_symlinks_or_aliases_for_withheld_files(tmp_path):
+    nb = make_notebook(tmp_path / "nb", trail=False)
+    outside = tmp_path / "outside.md"
+    outside.write_text("Outside the bundle", encoding="utf-8")
+    try:
+        (nb / "outside.md").symlink_to(outside)
+        (nb / "capture.html").symlink_to(nb / "sources/raw/A1/page.html")
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+
+    stripped = export_okf(nb, tmp_path / "stripped")
+    assert not (stripped / "outside.md").exists()
+    assert not (stripped / "capture.html").exists()
+    full = export_okf(nb, tmp_path / "full", include_private=True)
+    assert not (full / "outside.md").exists()
+    assert (full / "capture.html").read_text(encoding="utf-8") == "<html>study</html>"

@@ -10,14 +10,18 @@ inert storage-and-retrieval scheme: plain files, no live service required to
 read or trust it. Everything a downstream human or agent needs to understand
 the trajectory of a piece of research lives in the notebook.
 
-As of v0.4, **a flip notebook is a conformant
-[Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
-(OKF v0.2) knowledge bundle at rest** — not an export target. flip is an
+A newly created or migrated **flip notebook is a conformant
+[Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
+(OKF v0.3) knowledge bundle at rest** — not an export target. flip is an
 *extension profile* of OKF, not a competing format: it adds the provenance
 vocabulary and generation discipline that OKF deliberately leaves open, so
 that LLM-built wikis preserve lineage (§6). Any OKF consumer can browse a
 live notebook; any OKF-literate agent can contribute to one, and `flip
 doctor` audits the result.
+Existing notebooks retain their declared OKF version on routine writes and
+exports. Run `flip migrate` in a notebook to upgrade legacy paths and its
+declaration. See the [OKF v0.3 compatibility review](docs/okf-v03.md).
+
 
 The format was distilled from a comparative survey of eight in-house notebook
 implementations, and from the external landscape: investigative tooling
@@ -210,7 +214,7 @@ already looks, and where Obsidian shows it as editable properties.
 
 ```markdown
 ---
-okf_version: "0.2"
+okf_version: "0.3"
 flip: "0.9"                 # flip profile version this notebook conforms to
 slug: nj-schools
 uid: nb-7k3m9p2x             # stable machine identity; travels with the bundle
@@ -841,7 +845,7 @@ flip.
    off the `human:` prefix, which flip's convention matches.
 8. **Renders are never edited.** Fixes flow to the notebook and re-render.
 
-Extension vocabulary summary — flip's frontmatter keys beyond OKF v0.2's
+Extension vocabulary summary — flip's frontmatter keys beyond OKF v0.3's
 (`type`/`title`/`description`/`resource`/`tags`/`sources`/`generated`/
 `verified`/`status`/`stale_after`): `id`, `aliases`, `grade`,
 `independence`, `freshness`, `local`, `sha256` (on export), `date`,
@@ -942,7 +946,7 @@ as data — `value` (a string; ranges and "~42" are legal) and `unit` — so
 the format's own exports can ship it; prose alone can't.
 `independent_corroboration` is stored for consumers but recomputed by the
 tooling — doctor flags drift — and it is **absent, not zero, when the axis
-does not apply** (citation roles, below). `sources` is OKF v0.2 §5.1
+does not apply** (citation roles, below). `sources` is OKF v0.3 §5.1
 provenance: one entry per cited source, `{id, role?, resource, title?}`, where
 `id` is the machine-stable source id and `resource` the followable
 bundle-absolute page path (a dangling cite — legal, §6.1 — keeps just its
@@ -1018,7 +1022,7 @@ byte-identical. `citation_role` is a slot name in the §6 registry, so a
 discipline can hold a notebook to a stricter policy than flip's.
 
 **Verification methods** (`verified:`) widen the honest ways a claim earns
-its status without softening the bar. The key is OKF v0.2 §5.2's
+its status without softening the bar. The key is OKF v0.3 §5.2's
 verification-event list, append-only — records are added, never edited —
 each `{by, at, method, against?, note?, basis?}`: `by`/`at` are OKF's (consumers
 derive trust tiers from the `human:` prefix), and `method` is flip's
@@ -1162,7 +1166,7 @@ use them:
 |---|---|---|
 | **exposure** — what has been asked of the claim | `tests:` (authored, append-only) → `exposure` (derived, never stored) | described, then computed |
 | **stance** — what position is taken, and by whom | `stances:` (authored, append-only) | authored |
-| **rivalry** — what answers the same question | `rivals:` (authored) and `superseded_by:` | authored |
+| **rivalry** — what answers the same question | `rivals:` (authored) and `x-flip-superseded-by:` | authored |
 
 #### Reading the sources, and where flip departs from them
 
@@ -1273,7 +1277,7 @@ action is a word the operator learns for free. The three that remain each have
 a *different* repair — fix the citation, supersede the claim, narrow the claim
 — which is the test a value has to pass to stay.
 
-`tests:` is **not** `verified:`. That key is OKF v0.2 §5.2's and its entries are
+`tests:` is **not** `verified:`. That key is OKF v0.3 §5.2's and its entries are
 verification *events*, so a test that found the error cannot live there without
 an OKF consumer reading a refutation as a confirmation.
 
@@ -1355,7 +1359,7 @@ is written to **both** pages — a comparison only one side can see is not a
 comparison, and the incumbent is the page anyone worried about the incumbent
 opens.
 
-`superseded_by:` names the claim that won. **`status: superseded` cannot be
+`x-flip-superseded-by:` names the claim that won. **`status: superseded` cannot be
 reached any other way:** `flip claim status <C#> superseded` is refused, and
 `flip claim supersede <C#> --by <C#> --because …` writes the pointer, registers
 the rivalry and sets the status in one move. That refusal is Lakatos p.69 as a
@@ -2363,9 +2367,11 @@ documentation, or portable skills.
   (titles, URLs, capture times, sha256 fixity, the whole work log) is withheld
   to judgment stubs (grade / independence / freshness) — anything derived from
   withheld data is withheld data. Deterministic key order and id-sorted
-  entities make it diffable; only `generated` varies.
+  entities make it diffable. The render timestamp and deadline-based
+  staleness can vary with the clock.
   **`flip-render/2`** is a superset (`--render-version 2`): support tuples,
-  pipeline and provenance state on sources; `value`/`unit`, `absence`, and
+  pipeline and provenance state on sources; `okf.trust_tier` and optional
+  `okf.staleness` on sources and claims; `value`/`unit`, `absence`, and
   `derives_from` on claims; question journey keys (`closed_reason`,
   `review_by`, `reopen_when`); `forecasts`; `commissions` (§7.4 — the
   `consumed` receipt rides only with the full source trail, following the
@@ -2505,10 +2511,9 @@ exists above.
   (today it's judgment; should high-score staleness force the question?).
 - **OKF profile standing** — whether flip's extension vocabulary should be
   proposed upstream (the W3C Holon CG is exploring formal-semantics
-  profiles). OKF v0.2 moved toward flip — `sources` with credibility
-  signals, `generated`, `verified` are core now — which sharpens the
-  question: the still-open remainder is custody (local bytes, hashes at
-  capture), explicit grading, corroboration bars, and negative evidence.
+  profiles). The proposal would cover custody
+  (local bytes and capture hashes), explicit grading, corroboration bars,
+  and negative evidence.
 - **Obsidian plugin** — thin metadata surface over `flip … --json` (§12).
 - **OCR/transcript quality provenance**; **corroboration graph** (shared
   upstream origins detected); **migration adapters** for pre-flip notebook

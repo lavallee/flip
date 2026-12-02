@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import pages
+from .okf_spec import OKF_VERSION as OKF_VERSION
 from .util import ROOT_FILE, today
 
 VISIBILITIES = ("private", "internal", "client-confidential", "public")
@@ -37,13 +38,6 @@ STATUSES = ("active", "dormant", "done", "published", "archived")
 # 0.8 notebook without touching its pages.
 # `flip migrate` rewrites 0.4–0.8 notebooks in place. uid gating stays 0.5+.
 FLIP_PROFILE_VERSION = "0.9"
-
-# The OKF version a flip notebook conforms to AT REST — flip is an extension
-# profile of OKF, not an exporter to it (SPEC §3). Named here so prose and code
-# can't disagree: `tests/test_docs_current.py` asserts every doc surface that
-# states an OKF version states this one. Bump it only when notebooks on disk
-# actually conform to a new OKF release.
-OKF_VERSION = "0.2"
 
 # SPEC §3: slugs are filesystem- and cite-safe. Validated at create/save so a
 # bad slug never reaches disk (it names files and every <slug>:<id> cross-ref).
@@ -102,6 +96,8 @@ class Manifest:
     # context for doctor (missing-uid is gated to 0.5+); save always stamps
     # FLIP_PROFILE_VERSION, never this.
     flip_version: str = ""
+    # Preserve an existing declaration on routine writes. Migration upgrades paths first.
+    okf_version: str | None = OKF_VERSION
 
     @property
     def policy(self) -> dict:
@@ -138,7 +134,8 @@ def load_manifest(root: Path) -> Manifest:
         raise SystemExit(
             f"{path}: frontmatter missing required key 'slug' — add e.g. slug: my-notebook"
         )
-    m = Manifest(slug=fm["slug"])
+    declaration = fm.get("okf_version")
+    m = Manifest(slug=fm["slug"], okf_version=str(declaration) if declaration is not None else None)
     for key in ("uid", "title", "kind", "status", "created", "updated", "host",
                 "origin", "visibility", "citation_rule", "workflow"):
         if key in fm and fm[key] is not None:
@@ -165,7 +162,10 @@ def load_manifest(root: Path) -> Manifest:
 
 
 def manifest_frontmatter(m: Manifest) -> dict:
-    fm: dict = {"okf_version": OKF_VERSION, "flip": FLIP_PROFILE_VERSION, "slug": m.slug}
+    fm: dict = {}
+    if m.okf_version is not None:
+        fm["okf_version"] = m.okf_version
+    fm.update(flip=FLIP_PROFILE_VERSION, slug=m.slug)
     if m.uid:
         fm["uid"] = m.uid
     if m.title:

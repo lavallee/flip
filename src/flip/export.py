@@ -11,10 +11,11 @@ from __future__ import annotations
 import re
 import shutil
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import claims as claims_mod
-from . import pages, stance
+from . import okf_spec, pages, stance
 from .manifest import load_manifest
 from .util import ROOT_FILE, is_notebook_root, read_jsonl, sha256_file, today, utc_now
 
@@ -251,6 +252,14 @@ def _capture_event(fm: dict, prov: dict[str, list[dict]]) -> dict:
     )
 
 
+def _okf_projection(fm: dict) -> dict:
+    result = {"trust_tier": okf_spec.trust_tier(fm)}
+    freshness = okf_spec.staleness(fm, datetime.now(timezone.utc))
+    if freshness is not None:
+        result["staleness"] = freshness
+    return result
+
+
 def _source_projection(page: pages.Page, prov: dict[str, list[dict]], full_trail: bool,
                        render_version: int = 1) -> dict:
     """One source as a render node. Judgment (grade/independence/freshness/
@@ -270,6 +279,7 @@ def _source_projection(page: pages.Page, prov: dict[str, list[dict]], full_trail
         "freshness": str(fm.get("freshness", "")),
     }
     if render_version >= 2:
+        out["okf"] = _okf_projection(fm)
         support = fm.get("support")
         if isinstance(support, dict) and support:
             out["support"] = dict(support)
@@ -325,6 +335,7 @@ def _claim_projection(page: pages.Page, source_fms: list[dict],
         if isinstance(v, dict)
     ]
     if render_version >= 2:
+        out["okf"] = _okf_projection(fm)
         subjects = claims_mod.subject_ids(fm)
         if subjects:
             out["subjects"] = subjects

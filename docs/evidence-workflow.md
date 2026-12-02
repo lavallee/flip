@@ -4,7 +4,7 @@ This is the detailed operating guide for evidence inside a flip notebook. flip
 keeps research honest: every source you rely on is captured locally and
 hashed, every judgment about source quality is recorded, every load-bearing
 claim is linked to sources and gated before it can be called verified, and
-the whole trail is plain files in git. The notebook is a conformant OKF v0.2
+the whole trail is plain files in git. The notebook is a conformant OKF v0.3
 knowledge bundle — any markdown tool can browse and edit it.
 
 Start with [Getting started](getting-started.md) for installation or

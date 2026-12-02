@@ -7,6 +7,8 @@ against OKF v0.2. Not yet submitted anywhere; this document is written so it
 or the W3C Holon Community Group — if and when the maintainers of flip
 choose to start that conversation.
 
+The [compatibility review](okf-v03.md) describes Flip’s current OKF implementation.
+
 ## The gap
 
 [OKF v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)

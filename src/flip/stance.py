@@ -116,7 +116,7 @@ old-fashioned 'refutation' or a Kuhnian 'crisis'… such an objective reason is
 provided by a rival research programme which explains the previous success of
 its rival and supersedes it by a further display of heuristic power."* So
 nothing here fires on a timer, and `superseded` is not a status a claim can
-reach alone: `rivals:` names what answers the same question, `superseded_by:`
+reach alone: `rivals:` names what answers the same question, `x-flip-superseded-by:`
 names what won, and doctor compares the two on exposure. Lakatos also requires
 that the rival explain the predecessor's successes, which no tool can check —
 so the comparison is reported, never enforced.
@@ -132,6 +132,8 @@ errors on a page that stores one.
 """
 
 from __future__ import annotations
+
+import re
 
 from . import pages
 
@@ -607,6 +609,9 @@ def rival_ids(fm: dict) -> list[str]:
     return out
 
 
+SUCCESSOR_KEY = "x-flip-superseded-by"
+
+
 def superseded_by(fm: dict) -> str | None:
     """The claim this one conceded to, or None.
 
@@ -617,8 +622,10 @@ def superseded_by(fm: dict) -> str | None:
     notebook: the next reader hits the tombstone and has to re-derive the
     successor from scratch.
     """
-    value = str(fm.get("superseded_by") or "").strip()
-    return value or None
+    value = fm.get(SUCCESSOR_KEY)
+    if value is None and fm.get("status") != "deprecated":
+        value = fm.get("superseded_by")
+    return value if isinstance(value, str) and re.fullmatch(r"C[0-9]+", value) else None
 
 
 def explain_exposure(fm: dict) -> dict:

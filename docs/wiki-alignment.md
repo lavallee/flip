@@ -11,7 +11,7 @@ Karpathy's LLM-wiki framing ([gist, 2026-04][karpathy]) is three layers: raw
 sources dropped immutably in `raw/`, an LLM-compiled interlinked markdown wiki,
 and a conventions doc — all in git, "a persistent, compounding artifact"
 instead of RAG rediscovering knowledge from scratch per question. Google's
-[Open Knowledge Format (OKF)][okf-spec] (June 2026, now v0.2) formalizes the
+[Open Knowledge Format (OKF)][okf-spec] (introduced in June 2026) formalizes the
 wiki layer: a **bundle** is a directory of markdown **concepts** with YAML
 frontmatter (`type` is the only required field), reserved `index.md`/`log.md`
 files, untyped links, frontmatter `sources` with footnote attribution, and
@@ -22,7 +22,7 @@ idea pointed at codebases: an agent generates and incrementally maintains
 Through v0.3, flip sat *beside* this pattern and projected into it: the
 notebook was JSONL ledgers, and `flip export okf` transformed them into a
 bundle. **As of v0.4 the notebook is a citizen, not an export surface: a
-flip notebook is a conformant OKF v0.2 bundle at rest.** Every source,
+flip notebook is a conformant OKF v0.3 bundle at rest.** Every source,
 claim, decision, question, and session is an OKF concept page; the manifest
 lives in the bundle root's `index.md` frontmatter (the one index OKF allows
 frontmatter on); `log.md` is the reserved update log; `sources/raw/` and the
@@ -32,7 +32,7 @@ visualizer, a catalog, another agent — can browse a live notebook directly.
 
 ## flip as an OKF extension profile
 
-What flip adds is what OKF deliberately leaves open — v0.2 records
+What flip adds is what OKF deliberately leaves open — the format records
 provenance *signals* (`sources`, `generated`, `verified`) but refuses to
 store judgments: custody, grading, and corroboration gates. The difference is what the layers are *for*:
 
@@ -56,7 +56,7 @@ attribution everywhere, renders never edited — plus an extension vocabulary
   judgment (`grade`/`independence`/`freshness`) as extension frontmatter.
   Consumers MUST preserve unknown keys, so lineage survives round-trips
   through stock tooling.
-- **Claims with machine edges and human citations.** OKF v0.2 `sources`
+- **Claims with machine edges and human citations.** OKF v0.3 `sources`
   entries (`{id, resource, title}`) in frontmatter; footnote markers keyed
   to `sources[].id` in the body, with generated definition lines whose
   relative links keep graph tools lit. Dangling citations are legal
@@ -65,7 +65,7 @@ attribution everywhere, renders never edited — plus an extension vocabulary
 - **Untyped links, typed frontmatter.** OKF links are deliberately untyped;
   epistemics ("corroborated by", "contradicts") live in prose and extension
   frontmatter lists. The W3C Holon CG is exploring formal-semantics profiles
-  for exactly this layer; OKF v0.2 records provenance signals but leaves
+  for exactly this layer; OKF v0.3 records provenance signals but leaves
   judgment (custody, grading, corroboration gates) to profiles, and flip has
   a worked one — proposing flip's vocabulary upstream as a candidate OKF
   provenance profile is an open question the spec tracks (SPEC §19).
@@ -131,7 +131,7 @@ beat should be exportable as an OKF bundle whose concepts cite into
 per-notebook bundles — a wiki with receipts all the way down.
 
 [karpathy]: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
-[okf-spec]: https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md
+[okf-spec]: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
 [openwiki]: https://github.com/langchain-ai/openwiki
 
 Further reading: [OKF announcement][okf-blog] · [OKF FAQ](https://okf.md/faq/) ·
