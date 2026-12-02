@@ -21,11 +21,26 @@ OKF trust is an advisory signal about review of a concept. Flip’s claim
 `verified` status still has its own evidence and attribution rules, and the
 original `flip-render/1` projection retains its existing contract.
 
+## Keep using an existing notebook
+
+An OKF version upgrade is optional for existing notebooks. Open, edit, and
+export a notebook as usual. Flip keeps its declaration and supports the
+historical root fallback for paths. Existing v1 JSON consumers keep the
+same fields. Readers that display the v0.3 trust tier may display an older
+review as historical if the concept changed after it was reviewed. Review
+the current content again only when it needs a fresh sign-off.
+
+Claim supersession continues to write the original successor ID field in
+legacy notebooks, so older Flip clients can follow newly recorded successors.
+Legacy `yes`/`no` and `on`/`off` publishing flags keep their
+meaning, and ordinary saves write them back as booleans.
+
 ## Upgrade an existing notebook
 
 Run `flip migrate` in the notebook, then `flip doctor` and review the Git
 diff. Migration changes the declaration after processing the notebook’s
-authored pages. Existing exports retain their original version until
+authored pages. Migrate independently nested notebooks from their own roots.
+Existing exports retain their original version until
 regenerated from an upgraded notebook. Ordinary saves preserve the declared
 version. Flip accepts old and unfamiliar declarations. The root fallback applies
 to older or undeclared bundles. Flip imports bundles that carry its notebook

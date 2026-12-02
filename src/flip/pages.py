@@ -165,7 +165,14 @@ def parse(text: str) -> tuple[dict, str]:
         data = {}
     if not isinstance(data, dict):
         raise ValueError("frontmatter is not a mapping")
-    return {str(k): _normalize(v) for k, v in data.items()}, body
+    fm = {str(k): _normalize(v) for k, v in data.items()}
+    # Older Flip notebooks sometimes used YAML 1.1 spellings for this
+    # profile flag. Keep their meaning when reading them with YAML 1.2.
+    if fm.get("type") == "Claim" and isinstance(fm.get("load_bearing"), str):
+        value = fm["load_bearing"].casefold()
+        if value in {"yes", "no", "on", "off", "true", "false"}:
+            fm["load_bearing"] = value in {"yes", "on", "true"}
+    return fm, body
 
 
 def read_page(path: Path) -> Page:

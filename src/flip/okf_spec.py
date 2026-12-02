@@ -149,9 +149,19 @@ def authored_markdown(root: Path) -> Iterator[Path]:
     excluded = {"sources", "derived", "renders", "node_modules", "__pycache__"}
     for dirname, dirs, files in os.walk(root):
         directory = Path(dirname)
-        if directory != root and ("bagit.txt" in files or ".last-export.json" in files):
-            dirs.clear()
-            continue
+        if directory != root:
+            if "bagit.txt" in files or ".last-export.json" in files:
+                dirs.clear()
+                continue
+            index = directory / "index.md"
+            if "index.md" in files and not index.is_symlink():
+                try:
+                    metadata, _ = pages.parse(index.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    metadata = {}
+                if {"okf_version", "flip", "flip_beat"} & metadata.keys():
+                    dirs.clear()
+                    continue
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in excluded)
         for filename in sorted(files):
             path = directory / filename

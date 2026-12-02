@@ -179,3 +179,49 @@ def test_legacy_fallback_never_resolves_for_current_bundles_or_outside_links(tmp
     assert okf_spec.resolve_path(root, doc, "asset.md", legacy_field=True) == root / "asset.md"
     assert okf_spec.resolve_path(root, doc, "../../outside.md") is None
     assert okf_spec.resolve_path(root, doc, "HTTPS://example.org/asset.md") is None
+
+
+def test_legacy_notebook_can_be_shared_and_exported_before_migration(tmp_path, run, monkeypatch):
+    run("new", "sample")
+    root = tmp_path / "sample"
+    monkeypatch.chdir(root)
+    index = root / "index.md"
+    text = index.read_text(encoding="utf-8")
+    index.write_text(
+        text.replace("0.3", "0.2", 1).replace("visibility: internal", "visibility: public")
+        .replace("source_trail_public: false", "source_trail_public: off"),
+        encoding="utf-8",
+    )
+    source = tmp_path / "source.txt"
+    source.write_text("Captured detail.", encoding="utf-8")
+    run("add-source", str(source))
+    run("claim", "add", "First claim", "--source", "F1")
+    run("claim", "add", "Second claim", "--source", "F1")
+    claim = root / "claims" / "first-claim.md"
+    claim.write_text(
+        claim.read_text(encoding="utf-8").replace("load_bearing: false", "load_bearing: no"),
+        encoding="utf-8",
+    )
+    run("claim", "supersede", "C1", "--by", "C2", "--because", "The second claim narrows the scope.")
+    before = pages.read_page(claim).fm
+    assert before["superseded_by"] == "C2"
+    assert before["load_bearing"] is False
+
+    bundle = tmp_path / "public"
+    run("export", "okf", str(bundle))
+    assert pages.read_page(bundle / "index.md").fm["okf_version"] == "0.2"
+    assert not (bundle / "sources").exists()
+
+    nested = root / "analysis" / "child"
+    pages.write_page(nested / "index.md", {"okf_version": "0.2"}, "# Child")
+    pages.write_page(nested / "claim.md", {
+        "type": "Claim", "status": "superseded", "superseded_by": "C2",
+    }, "A separate notebook.")
+    nested_page = (nested / "claim.md").read_bytes()
+
+    run("migrate")
+    after = pages.read_page(claim).fm
+    assert "superseded_by" not in after
+    assert after["x-flip-superseded-by"] == "C2"
+    assert after["load_bearing"] is False
+    assert (nested / "claim.md").read_bytes() == nested_page

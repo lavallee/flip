@@ -18,6 +18,7 @@ from pathlib import Path
 
 from . import pages
 from .okf_spec import OKF_VERSION as OKF_VERSION
+from .okf_spec import is_legacy
 from .util import ROOT_FILE, today
 
 VISIBILITIES = ("private", "internal", "client-confidential", "public")
@@ -142,9 +143,16 @@ def load_manifest(root: Path) -> Manifest:
             setattr(m, key, str(fm[key]))
     if fm.get("flip") is not None:
         m.flip_version = str(fm["flip"])
+    legacy_okf = is_legacy(m.okf_version)
     for key in ("renders_public", "source_trail_public"):
-        if key in fm:
-            setattr(m, key, bool(fm[key]))
+        value = fm.get(key)
+        # YAML 1.1 used yes/no and on/off for booleans. A policy flag
+        # authorizes disclosure only when it explicitly opts in.
+        enabled = value is True or (
+            legacy_okf and isinstance(value, str)
+            and value.strip().casefold() in {"yes", "on", "true"}
+        )
+        setattr(m, key, enabled)
     m.extras = {k: v for k, v in fm.items() if k not in KNOWN_KEYS}
     # Known keys with foreign-typed values (tools: "a string", relations:
     # {a: map}, …) are never silently dropped: the typed field keeps its

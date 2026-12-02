@@ -520,7 +520,7 @@ def _upgrade_claim_fm(fm: dict, body: str, src_by_id: dict[str, pages.Page]) -> 
         # `(ref, role)` pairs, so a page that already carries citation roles
         # keeps them through the layout upgrade (SPEC §7).
         cited = claims.source_citations(fm)
-        entries, defs = claims._attribution(src_by_id, cited)
+        entries, defs = claims._attribution(src_by_id, cited, fm.get("sources"))
         fm["sources"] = entries
         fm.pop("supports", None)
         body = _CITATIONS_SECTION_RE.sub("", body)

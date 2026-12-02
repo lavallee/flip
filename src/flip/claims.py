@@ -73,7 +73,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from . import events, manifest, origins, pages, passages, profiles, stance, util
+from . import events, manifest, okf_spec, origins, pages, passages, profiles, stance, util
 from . import sources as sources_mod
 
 STATUSES = (
@@ -1660,8 +1660,8 @@ def declare_rivals(root: Path, claim_id: str, other_id: str, because: str) -> li
 def supersede_claim(
     root: Path, claim_id: str, successor_id: str, because: str
 ) -> tuple[pages.Page, str]:
-    """Concede a claim to its successor: write `x-flip-superseded-by`, register the
-    two as rivals, and set `status: superseded` (SPEC §7.1).
+    """Record the successor claim, register the two as rivals, and set
+    `status: superseded` (SPEC §7.1).
 
     The only route to `superseded`, because Lakatos's elimination criterion is
     comparative (p.69) and a bare status change is the non-comparative move
@@ -1700,9 +1700,15 @@ def supersede_claim(
     _append_rival(page, successor_id, because)
     if _append_rival(successor, claim_id, because):
         pages.write_page(successor.path, successor.fm, successor.body)
-    if page.fm.get("superseded_by") == successor_id and page.fm.get("status") != "deprecated":
-        del page.fm["superseded_by"]
-    page.fm[stance.SUCCESSOR_KEY] = successor_id
+    legacy_key = "superseded_by"
+    legacy_bundle = okf_spec.is_legacy(manifest.load_manifest(root).okf_version)
+    legacy_value = page.fm.get(legacy_key)
+    if legacy_bundle and (legacy_value is None or legacy_value == successor_id):
+        page.fm[legacy_key] = successor_id
+    else:
+        if legacy_value == successor_id and page.fm.get("status") != "deprecated":
+            del page.fm[legacy_key]
+        page.fm[stance.SUCCESSOR_KEY] = successor_id
     pages.write_page(page.path, page.fm, page.body)
     updated = set_claim_status(root, claim_id, "superseded")
     events.emit(root, "claim.supersede", claim_id, successor=successor_id, because=because)

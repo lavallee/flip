@@ -2314,7 +2314,7 @@ def claim_supersede(claim_id: str, successor_id: str, because: str) -> None:
     The only route to `status: superseded`, and the reason is Lakatos's
     elimination criterion (p.69): eliminating a position is comparative, so a
     bare status change — "this one stopped working out" — is the move he says
-    is not available. Writes `x-flip-superseded-by`, registers the two claims as
+    is not available. Records the successor ID, registers the two claims as
     rivals, and sets the status, in one go.
 
     The claim keeps its page and its id forever, as every let-go claim does.
