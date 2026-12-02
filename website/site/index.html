@@ -15,30 +15,29 @@
 <body>
 
 <nav class="site-nav" aria-label="Primary">
-  <a class="brand" href="index.html" aria-current="page">flip</a>
-  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">menu</button>
-  <div class="nav-links">
-    <a href="flipbook.html">Flipbook</a>
+  <a class="brand" href="index.html">flip</a>
+  <button class="nav-toggle" type="button" aria-label="Menu" aria-controls="primary-navigation" aria-expanded="false">Menu</button>
+  <div class="nav-links" id="primary-navigation">
+    <a href="index.html" aria-current="page">Home</a>
+    <a href="start.html">Quick start</a>
+    <a href="notebook.html">Sample notebook</a>
+    <a href="flipbook.html">Replay</a>
     <a href="spec.html">Format</a>
-    <a href="start.html">Start</a>
     <a href="https://github.com/lavallee/flip">GitHub</a>
   </div>
-  <button data-theme-toggle class="nav-toggle spacer" type="button" aria-label="Toggle light or dark theme">theme</button>
+  <button data-theme-toggle class="nav-toggle spacer" type="button" aria-label="Toggle light or dark theme">Theme</button>
 </nav>
 
 <header class="hero">
   <div class="hero__intro">
-    <p class="hero__kicker">
-      <span>Reporter's notebooks for agents</span>
-      <span class="badge badge--accent" data-fact="version">Release</span>
-      <span data-fact="spec-status">draft spec</span>
-    </p>
-    <h1>Show the evidence behind your agent’s answer.</h1>
-    <p class="hero__dek">Flip keeps a reporting notebook in plain files. Open a claim to see what the agent checked, what still needs evidence, and where the next researcher can pick up.</p>
+    <h1>Keep the evidence behind the answer.</h1>
+    <p class="hero__dek">Give your agent a research question. Flip keeps the sources it read, the claims it checked, and the questions the next researcher can pick up.</p>
     <p class="hero__actions">
-      <a class="btn btn--solid" href="flipbook.html#step-refused">Inspect the refused claim</a>
-      <a class="btn btn--quiet" href="start.html#install">Get flip</a>
+      <a class="btn btn--solid" href="start.html#install">Install Flip</a>
+      <a class="btn btn--quiet" href="notebook.html#sec-work">Explore a sample notebook</a>
     </p>
+    <p class="hero__release"><a data-release href="https://github.com/lavallee/flip/releases/tag/v0.28.0">Flip v0.28.0</a>
+      <span aria-hidden="true"> · </span><a href="start.html#upgrade">Upgrade an existing notebook</a></p>
   </div>
   <div class="hero__comparison" aria-label="Claim C6 in the Open Knowledge Format investigation">
     <div class="folio-mast"><span>Open Knowledge Format</span><span>Claim C6</span></div>
@@ -56,35 +55,20 @@
         <a href="notebook.html#sec-sources" data-source-id="F11" aria-label="Inspect source F11">F11</a>
       </div>
     </div>
+    <p class="folio-caption"><a href="flipbook.html#step-refused">Replay the verification attempt</a></p>
   </div>
 </header>
 
+<nav class="story-nav" aria-label="On this page">
+  <a href="#investigation">Walkthrough</a>
+  <a href="#research-jobs">Research jobs</a>
+  <a href="#portable-notebook">Notebook format</a>
+  <a href="#guides">Guides</a>
+</nav>
+
 <main class="page" data-claim-anchors>
 
-  <section class="jobs-intro">
-    <p class="section-kicker">What would you use it for?</p>
-    <h2>Give the agent the research job</h2>
-    <p class="lede">flip shapes the record to the work. The agent chooses the matching
-      notebook kind; you keep speaking in questions and outcomes.</p>
-    <div class="table-wrap">
-      <table class="job-table">
-        <thead><tr><th>What the work needs</th><th>Notebook kind</th></tr></thead>
-        <tbody>
-          <tr><td>Screen whether an angle is worth pursuing</td><td><code>scout</code></td></tr>
-          <tr><td>Run one question to ground</td><td><code>pursuit</code></td></tr>
-          <tr><td>Survey a field or prepare a publishable review</td><td><code>research-review</code> or <code>lit-review</code></td></tr>
-          <tr><td>Recompute, reconcile, or investigate data</td><td><code>data-investigation</code></td></tr>
-          <tr><td>Prepare an evidence-backed choice</td><td><code>decision-packet</code></td></tr>
-          <tr><td>Record forecasts and what would settle them</td><td><code>forward-set</code></td></tr>
-          <tr><td>Maintain a shared source record</td><td><code>ledger</code></td></tr>
-          <tr><td>Work inside confidential boundaries</td><td><code>engagement</code></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="home-proof">
-    <p class="section-kicker">See it happen</p>
+  <section class="home-proof" id="investigation">
     <h2>One question becomes a notebook</h2>
     <p class="lede">The flipbook replays a completed investigation. These three
       moments—and every command underneath them—are regenerated with the real CLI
@@ -110,6 +94,27 @@
       <a class="btn btn--solid" href="flipbook.html">Watch the whole investigation</a>
       <a class="btn btn--quiet" href="notebook.html">See the whole notebook</a>
     </p>
+  </section>
+
+  <section class="jobs-intro" id="research-jobs">
+    <h2>Give the agent the research job</h2>
+    <p class="lede">flip shapes the record to the work. The agent chooses the matching
+      notebook kind; you keep speaking in questions and outcomes.</p>
+    <div class="table-wrap">
+      <table class="job-table">
+        <thead><tr><th>What the work needs</th><th>Notebook kind</th></tr></thead>
+        <tbody>
+          <tr><td>Screen whether an angle is worth pursuing</td><td><code>scout</code></td></tr>
+          <tr><td>Run one question to ground</td><td><code>pursuit</code></td></tr>
+          <tr><td>Survey a field or prepare a publishable review</td><td><code>research-review</code> or <code>lit-review</code></td></tr>
+          <tr><td>Recompute, reconcile, or investigate data</td><td><code>data-investigation</code></td></tr>
+          <tr><td>Prepare an evidence-backed choice</td><td><code>decision-packet</code></td></tr>
+          <tr><td>Record forecasts and what would settle them</td><td><code>forward-set</code></td></tr>
+          <tr><td>Maintain a shared source record</td><td><code>ledger</code></td></tr>
+          <tr><td>Work inside confidential boundaries</td><td><code>engagement</code></td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section class="prose">
@@ -204,15 +209,12 @@
     <div class="rules" id="rules"></div>
   </section>
 
-  <section class="prose">
-    <p class="section-kicker">At rest</p>
-    <h2>Plain files are the handoff protocol</h2>
-    <p>A flip notebook <em>is</em> an
-      <a href="https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md">Open
-      Knowledge Format</a> v0.2 knowledge bundle at rest—not an export target [C6].
-      Every source, claim, decision, question, and session is one Markdown page with
-      YAML frontmatter and an immutable id. Raw captures and hashes establish custody;
-      events are append-only JSONL; generated views provide the hot state.</p>
+  <section class="prose" id="portable-notebook">
+    <h2>Carry the notebook into your next tool</h2>
+    <p>New Flip notebooks use <a href="https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md">Open Knowledge Format</a> v0.3.
+      Sources, claims, decisions, questions, and sessions have individual Markdown pages
+      with stable IDs. Raw captures and hashes preserve what the agent read, and an
+      append-only event log records what happened.</p>
     <p>Open the same directory in Git, Obsidian, any Markdown editor, or an OKF
       consumer. Export it as BagIt, CSL JSON, render JSON, or a policy-filtered public
       OKF copy. Public export can withhold private source custody and event history;
@@ -297,6 +299,27 @@
       again.</p>
   </section>
 
+  <section id="guides">
+    <h2>Find your way into Flip</h2>
+    <div class="guide-directory">
+      <div><h3>Start a notebook</h3>
+        <a href="start.html#install">Install Flip</a>
+        <a href="start.html#first-question">Give your agent a first assignment</a>
+        <a href="start.html#upgrade">Check an existing notebook</a>
+      </div>
+      <div><h3>Follow the evidence</h3>
+        <a href="notebook.html#sec-work">Read the sample findings</a>
+        <a href="flipbook.html">Replay the investigation</a>
+        <a href="https://lavallee.github.io/flip-examples/">Browse worked examples</a>
+      </div>
+      <div><h3>Look up a detail</h3>
+        <a href="spec.html">Tour the notebook format</a>
+        <a href="https://github.com/lavallee/flip/blob/main/docs/evidence-workflow.md">Read the evidence workflow</a>
+        <a href="https://github.com/lavallee/flip/blob/main/docs/agent-reference.md">Look up agent commands</a>
+      </div>
+    </div>
+  </section>
+
   <section>
     <p class="section-kicker">Where this stands</p>
     <h2>Status</h2>
@@ -306,7 +329,7 @@
       <a href="https://github.com/lavallee/flip/issues">issues are welcome</a>.</p>
     <dl class="facts" id="facts"></dl>
     <p class="hero__actions">
-      <a class="btn" href="start.html#install">Get flip</a>
+      <a class="btn" href="start.html#install">Get started</a>
       <a class="btn btn--quiet" href="https://lavallee.github.io/flip-examples/">Explore real notebooks</a>
       <a class="btn btn--quiet" href="https://github.com/lavallee/flip/blob/main/SPEC.md">Read the spec</a>
     </p>
@@ -336,7 +359,7 @@
       <a href="https://github.com/lavallee/flip/blob/main/docs/agent-orientation.md">Agent orientation</a> ·
       <a href="https://github.com/lavallee/flip-examples">Example notebooks</a> ·
       <a href="https://pypi.org/project/flip-notebook/">PyPI</a> ·
-      <a href="https://lyra-forge.com/">Lyra Forge</a> ·
+      <a href="https://lyra-forge.com/">Studio</a> ·
       <a href="https://www.lyra-tk.com/">Lyra TK</a>
     </p>
   </div>

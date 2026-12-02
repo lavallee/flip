@@ -1,7 +1,7 @@
 window.__FLIP_META__ = {
-  "generated": "2026-11-24T13:58:44+00:00",
-  "version": "0.27.0",
-  "revision": "f3f5333",
+  "generated": "2026-12-02T18:19:40+00:00",
+  "version": "0.28.0",
+  "revision": "609fad2",
   "requires_python": ">=3.12",
   "dependencies": [
     "click>=8.1",
@@ -9,9 +9,9 @@ window.__FLIP_META__ = {
   ],
   "license": "MIT",
   "package": "flip-notebook",
-  "tests": 1452,
-  "spec_status": "draft v0.27 \u00b7 2026-11-24",
-  "spec_lines": 2515,
+  "tests": 1461,
+  "spec_status": "draft v0.28 \u00b7 2026-12-02",
+  "spec_lines": 2520,
   "skills": [
     "notebook-audit",
     "notebook-create",
@@ -422,6 +422,14 @@ window.__FLIP_META__ = {
           {
             "name": "--because",
             "required": false
+          },
+          {
+            "name": "--basis",
+            "required": false
+          },
+          {
+            "name": "--basis-against",
+            "required": false
           }
         ]
       },
@@ -480,6 +488,14 @@ window.__FLIP_META__ = {
           {
             "name": "--note",
             "required": false
+          },
+          {
+            "name": "--basis",
+            "required": false
+          },
+          {
+            "name": "--basis-against",
+            "required": false
           }
         ]
       },
@@ -502,6 +518,14 @@ window.__FLIP_META__ = {
           },
           {
             "name": "--note",
+            "required": false
+          },
+          {
+            "name": "--basis",
+            "required": false
+          },
+          {
+            "name": "--basis-against",
             "required": false
           }
         ]
@@ -1391,9 +1415,14 @@ window.__FLIP_META__ = {
         "command": "flip migrate",
         "group": "flip",
         "name": "migrate",
-        "purpose": "Upgrade a notebook in place to the current profile version.",
+        "purpose": "Upgrade a notebook's OKF format and Flip profile in place.",
         "arguments": [],
-        "options": []
+        "options": [
+          {
+            "name": "--dry-run",
+            "required": false
+          }
+        ]
       },
       {
         "command": "flip new",
@@ -2011,6 +2040,118 @@ window.__FLIP_META__ = {
             "required": false
           }
         ]
+      },
+      {
+        "command": "flip source origin",
+        "group": "flip source",
+        "name": "origin",
+        "purpose": "Record where a source's content comes from (SPEC \u00a75.4, \"Origin\").",
+        "arguments": [
+          "SOURCE_ID"
+        ],
+        "options": [
+          {
+            "name": "--republishes",
+            "required": false
+          },
+          {
+            "name": "--ref",
+            "required": false
+          },
+          {
+            "name": "--because",
+            "required": false
+          },
+          {
+            "name": "--clear",
+            "required": false
+          }
+        ]
+      },
+      {
+        "command": "flip source passage list",
+        "group": "flip source passage",
+        "name": "list",
+        "purpose": "Every passage pinned on a source, in the order pinned, with its state.",
+        "arguments": [
+          "SOURCE_ID"
+        ],
+        "options": [
+          {
+            "name": "--json",
+            "required": false
+          }
+        ]
+      },
+      {
+        "command": "flip source passage pin",
+        "group": "flip source passage",
+        "name": "pin",
+        "purpose": "Pin a passage of SOURCE_ID under LABEL, and print the ref to cite.",
+        "arguments": [
+          "SOURCE_ID"
+        ],
+        "options": [
+          {
+            "name": "--label",
+            "required": true
+          },
+          {
+            "name": "--quote",
+            "required": false
+          },
+          {
+            "name": "--lines",
+            "required": false
+          },
+          {
+            "name": "--held",
+            "required": false
+          },
+          {
+            "name": "--occurrence",
+            "required": false
+          },
+          {
+            "name": "--context",
+            "required": false
+          },
+          {
+            "name": "--relocate",
+            "required": false
+          },
+          {
+            "name": "--note",
+            "required": false
+          }
+        ]
+      },
+      {
+        "command": "flip source passage read",
+        "group": "flip source passage",
+        "name": "read",
+        "purpose": "Read a pinned passage from its held copy, re-checking its digest.",
+        "arguments": [
+          "SOURCE_ID",
+          "LABEL"
+        ],
+        "options": [
+          {
+            "name": "--json",
+            "required": false
+          }
+        ]
+      },
+      {
+        "command": "flip source passage unpin",
+        "group": "flip source passage",
+        "name": "unpin",
+        "purpose": "Drop a pinned passage. Refuses while a claim still cites it.",
+        "arguments": [
+          "SOURCE_ID",
+          "LABEL"
+        ],
+        "options": []
       },
       {
         "command": "flip source pipeline",

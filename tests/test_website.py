@@ -91,19 +91,26 @@ def test_generated_data_matches_the_package_version():
     payload = json.loads(data.read_text(encoding="utf-8"))
     from flip import __version__
 
+    home = (SITE / "index.html").read_text(encoding="utf-8")
+    assert f'/releases/tag/v{__version__}">Flip v{__version__}</a>' in home
     assert payload["version"] == __version__, (
         "website/site/data/flip.json is stale — rebuild with `artoo build website`"
     )
 
 
-def test_first_contact_leads_with_proof_not_installation():
+def test_first_visit_has_install_and_sample_paths():
     home = (SITE / "index.html").read_text(encoding="utf-8")
     hero = re.search(r'<header class="hero">([\s\S]*?)</header>', home)
     assert hero, "homepage hero is missing"
     assert "hero__comparison" in hero.group(1), "hero no longer shows the before/after"
     assert hero.group(1).count('class="btn') == 2, "hero should offer exactly two actions"
     assert "harness-band" not in home, "install commands moved to start.html"
-    assert home.index("jobs-intro") < home.index("home-proof") < home.index("The gap")
+    assert 'href="start.html#install">Install Flip' in hero.group(1)
+    assert 'href="notebook.html#sec-work">Explore a sample notebook' in hero.group(1)
+    assert home.index("home-proof") < home.index("jobs-intro") < home.index("The gap")
+    guide = (SITE / "start.html").read_text(encoding="utf-8")
+    assert 'href="start.html#upgrade">Upgrade an existing notebook' in hero.group(1)
+    assert 'id="upgrade"' in guide and "flip migrate --dry-run" in guide
     assert 'id="proof-refusal"' in home
 
 
@@ -150,7 +157,7 @@ def test_home_proof_path_matches_generated_records():
     import json
 
     home = (SITE / "index.html").read_text()
-    assert 'href="flipbook.html#step-refused">Inspect the refused claim' in home
+    assert 'href="flipbook.html#step-refused">Replay the verification attempt' in home
     replay = json.loads((SITE / "data/flipbook.json").read_text())
     refusal = next(step for step in replay["steps"] if step["id"] == "refused")
     assert "cannot verify C6" in refusal["stdout"]

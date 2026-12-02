@@ -142,7 +142,8 @@ from chat logs.
 At rest, a notebook is a conformant [Open Knowledge Format
 (OKF v0.3)](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
 knowledge bundle. It works in Git, opens as an Obsidian vault, and remains
-readable with `less` if flip disappears.
+readable with `less` if flip disappears. Already have a notebook?
+[`flip migrate --dry-run` previews the optional upgrade](docs/okf-v03.md).
 
 ## Real notebook outcomes
 
@@ -301,7 +302,7 @@ expected token-efficiency benefit has not yet been benchmarked.
 - [Running a beat on a loop](docs/loops.md) — standing policy and unattended passes
 - [llms.txt](llms.txt) — compact documentation map for agents
 
-Status: spec draft v0.27; package 0.27.0; Python 3.12+; MIT licensed. Built and
+Status: spec draft v0.28; package 0.28.0; Python 3.12+; MIT licensed. Built and
 maintained by [Marc Lavallee](https://github.com/lavallee). Changes are tracked
 in [CHANGELOG.md](CHANGELOG.md); [issues](https://github.com/lavallee/flip/issues)
 and contributions through [CONTRIBUTING.md](CONTRIBUTING.md) are welcome.
