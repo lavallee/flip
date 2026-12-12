@@ -27,7 +27,7 @@ of bookkeeping commands:
 > the work relies on, and leave a notebook another agent can inspect and
 > continue.
 
-The plugin supplies seven task-specific skills. Claude Code can also run the
+The plugin supplies ten task-specific skills. Claude Code can also run the
 custody hook at web-fetch time; Codex's hosted web tools do not traverse that
 local hook, so its skills and `flip doctor` provide the discipline there. See
 [Claude Code and Codex](claude-code.md) for that boundary.
@@ -41,6 +41,9 @@ requested Python independently of the repository:
 ```bash
 uv tool install --python 3.12 flip-notebook
 flip --version
+
+# Or try it without installing first:
+uvx --from flip-notebook flip --version
 ```
 
 If the install succeeds but `flip` is not found, run `uv tool update-shell`,

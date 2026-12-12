@@ -57,6 +57,9 @@ tool (the package is `flip-notebook`; the command is `flip`):
 ```bash
 uv tool install --python 3.12 flip-notebook
 flip --version
+
+# Or run without installing first:
+uvx --from flip-notebook flip --version
 ```
 
 If the shell cannot find it, run `uv tool update-shell` and open a new shell.

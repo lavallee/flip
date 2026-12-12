@@ -33,7 +33,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lavallee/flip"
+Homepage = "https://lavallee.github.io/flip/"
 Documentation = "https://lavallee.github.io/flip/start.html"
 Repository = "https://github.com/lavallee/flip"
 Issues = "https://github.com/lavallee/flip/issues"

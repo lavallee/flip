@@ -2,25 +2,81 @@
 
 > CLI and plain-file format for reporter's notebooks — git-friendly research corpora (sources with custody and grading, claims with verification, the positions taken on them and the tests run against them, work/session logs and kept conversations) maintained by humans and agents in the same files. A notebook is natively an OKF v0.3 knowledge bundle: one markdown page per entity with YAML frontmatter, browsable by any OKF consumer or markdown editor (Obsidian works out of the box), no service required.
 
+## Install
+
+The PyPI distribution is `flip-notebook`; the CLI command is `flip` (Python 3.12+, zero services, only `click` and `pyyaml`).
+
+```bash
+# Recommended standalone install
+uv tool install --python 3.12 flip-notebook
+flip --version
+
+# Zero-install invocation
+uvx --from flip-notebook flip --version
+uvx --from flip-notebook flip cli
+
+# Optional one-time URL capture setup (~/.flip/config.toml)
+flip config init
+```
+
+Harness plugins (Claude Code & Codex) ship ten procedural skills (`notebook-*`):
+- Claude Code: `/plugin marketplace add lyra-forge/marketplace` then `/plugin install flip@lyra-forge`
+- Codex: `codex plugin marketplace add lyra-forge/marketplace` then `codex plugin add flip@lyra-forge`
+
+## Core CLI
+
+Run `flip cli` for the always-current command map. Read commands accept `--json`.
+
+```bash
+export FLIP_ACTOR="agent:<name>"
+flip new <dir> --kind pursuit --title "<question>"
+flip next --explain
+flip session start <slug> --model <model> --tools <tools> --workflow question-pursuit --phase orient --item Q1
+flip add-source <path-or-url> --note "<why>"
+flip grade F1 --independence independent --basis official-record --base-defined
+flip claim add "<assertion>" --source F1 --load-bearing
+flip question add "<follow-on>" --resolves-via "<artifact>"
+flip show --json
+flip snapshot
+flip events
+flip doctor --code <CODE> --limit 20
+flip session end <slug> --summary "<receipt>" --output Q1 --check doctor
+```
+
+## Agent Pitfalls
+
+- Set `FLIP_ACTOR="agent:<name>"` **before** running `flip new` so the initial manifest and seed question (`Q1` for `--kind pursuit`) attribute the right actor.
+- Never author letter grades directly (`--grade` is retired); derive grades with `flip grade F1 --independence ... --basis ...`.
+- On large notebooks, `flip doctor --json` can be large — filter with `flip doctor --code <CODE> --limit <N>` or inspect the summary first.
+- `flip` makes no LLM calls and no network calls by default; capture URLs only after `flip config init` (or configured lanes).
+- Package name (`flip-notebook`) differs from executable (`flip`): always use `uvx --from flip-notebook flip ...`, not `uvx flip`.
+
 ## Docs
 
 - [README.md](README.md): Project overview — continuable research, harness-first installation, real use cases, notebook choices, and the portable artifact.
 - [docs/getting-started.md](docs/getting-started.md): Human setup path — harness plugins, standalone CLI installation and PATH repair, URL-capture initialization, first verification, updates, removal, and supported environments.
+- [docs/quickstart.md](docs/quickstart.md): Short, network-free CLI exercise — create a pursuit, capture and grade a local fixture, verify a claim, close the session, and run doctor.
 - [docs/agent-orientation.md](docs/agent-orientation.md): Capabilities, workflow map, installation path, and operating contract for an agent putting flip to work in an existing repository.
-- [SPEC.md](SPEC.md): The notebook format (profile 0.9) — directory layout, the root index.md manifest (uid, origin), source pages and capture provenance (§5.1 capture methods and derived fidelity), text derivatives (§5.5), claims and the verification bar with citation roles, absence claims, and derivation edges (§7), the stance/tests/exposure axes (§7.1), the question journey (§7.2), forecasts (§7.3), commission contracts (§7.4), logs, write events, leads, directives, sessions and transcripts (§8–9), views and the whole-notebook `flip snapshot` (§10), the flip lineage profile (§6), ids/slugs/links and handle:id cross-notebook refs, profiles, beats, CLI, integration contract, exports/import, and workspaces (§18).
 - [AGENTS.md](AGENTS.md): Concise always-loaded agent contract — recognition, preflight, lineage rules, skill routing, the common loop, and handoff.
 - [docs/agent-reference.md](docs/agent-reference.md): Complete agent reference — five-minute tour, full command map, lineage contract, and detailed task recipes.
-- [docs/claude-code.md](docs/claude-code.md): The Claude Code and Codex plugins — installation and updates, the seven skills, custody-hook coverage by harness, attribution, and what a conversational session leaves behind.
-- [docs/quickstart.md](docs/quickstart.md): Short, network-free CLI exercise — create a pursuit, capture and grade a local fixture, verify a claim, close the session, and run doctor.
+- [docs/claude-code.md](docs/claude-code.md): The Claude Code and Codex plugins — installation and updates, the ten skills, custody-hook coverage by harness, attribution, and what a conversational session leaves behind.
+- [docs/core-loop.md](docs/core-loop.md): The core loop — orient through receipt and stop decision.
 - [docs/evidence-workflow.md](docs/evidence-workflow.md): The full reporting workflow — grades, claim gates, severe tests, positions, question journeys, conversations, stable ids, and renames.
 - [docs/integrations.md](docs/integrations.md): Operator integration guide — config roles, bundled URL fetcher, placeholders, named lanes, failure ladder, envelopes, extraction, and lead handling.
+- [docs/plugins.md](docs/plugins.md): Public source plugins — source adapters, installation, named lanes, and editorial handoffs.
+- [docs/extensions.md](docs/extensions.md): Workflows and extensions — registries, hooks, trust boundaries, and authoring.
+- [docs/repeatable-gains.md](docs/repeatable-gains.md): Preserving fixes and building reusable plugins from recurring workflow problems.
+- [docs/loops.md](docs/loops.md): Running a beat on a loop — the `auto:` policy block, `flip beat next`, the small harness contract, and what flip leaves to the scheduler.
+- [docs/obsidian.md](docs/obsidian.md): Human editing in Obsidian and the companion plugin.
 - [docs/migration.md](docs/migration.md): Recognition and in-place migration for pre-page and older-profile notebooks.
-- [docs/loops.md](docs/loops.md): Running a beat on a loop — the `auto:` policy block, `flip beat next` (the ranked frontier a pass re-grounds on instead of re-reading the notebook), the small harness contract, and what flip deliberately leaves to the scheduler.
+- [docs/okf-v03.md](docs/okf-v03.md): OKF v0.3 compatibility and optional upgrade guide (`flip migrate --dry-run`).
+- [SPEC.md](SPEC.md): The notebook format (profile 0.9) — directory layout, manifest, source capture provenance, text derivatives, claims/verification/stance/tests, question journey, forecasts, logs, views, `flip snapshot`, lineage, profiles, beats, exports/import, and workspaces.
 - [docs/internals.md](docs/internals.md): Module map and code contracts for the reference implementation (normative for contributors).
+- [examples/README.md](examples/README.md): Checked-in extension and plugin examples (`weekly-watch`, `systematic-review-pack`, `local-worklist-provider`, `publication-readiness`).
 
 ## Optional
 
 - [flip-examples](https://github.com/lavallee/flip-examples): Real, browsable notebooks built by agents in ordinary working conversations — the durable record the conversation leaves behind.
-- [docs/wiki-alignment.md](docs/wiki-alignment.md): How flip relates to the LLM-wiki pattern — the notebook as a native OKF bundle, flip as a candidate OKF provenance profile, `flip export okf` as a policy filter, and coexistence with OpenWiki.
+- [docs/wiki-alignment.md](docs/wiki-alignment.md): How flip relates to the LLM-wiki pattern — the notebook as a native OKF v0.3 bundle, flip as a candidate OKF provenance profile, `flip export okf` as a policy filter, and coexistence with OpenWiki.
 - [CONTRIBUTING.md](CONTRIBUTING.md): How to contribute; tests and style expectations.
 - [CHANGELOG.md](CHANGELOG.md): Release history.
