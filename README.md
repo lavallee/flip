@@ -21,8 +21,23 @@ plain files. Humans rarely need to type the CLI commands.
 
 **[See flip in action](https://lavallee.github.io/flip/flipbook.html)** ·
 **[Explore real notebooks](https://lavallee.github.io/flip-examples/)** ·
+**[Try the offline demo](examples/public-notebook-demo/README.md)** ·
 **[Give flip to your agent](docs/agent-orientation.md)** ·
 **[Get started](docs/getting-started.md)**
+
+## Try the offline public notebook demo (1 command)
+
+Inspect a self-contained Flip research notebook—captured raw sources (`F1`, `F2`),
+grade A vs. grade C rationale, pinned passage (`F1§annual-2023-2025`), verified vs.
+asserted claims (`C1`, `C2`), and open follow-on questions—with no network or API keys:
+
+```bash
+bash examples/public-notebook-demo/run.sh
+```
+
+It runs `flip doctor`, `flip show`, `flip show --claims`, `flip resolve C1`,
+`flip resolve F1`, `flip grade F1 --explain`, and `flip question list` against
+[`examples/public-notebook-demo/notebook/`](examples/public-notebook-demo/notebook/).
 
 ## Start with your agent
 

@@ -79,3 +79,63 @@ document through a suitable lane before citing it; preserve timestamps,
 parentage and coverage instead of treating a summary as the whole source.
 Distinguish no results from access failure or partial coverage. Relevance,
 recency and engagement scores do not set Flip grades or corroboration counts.
+
+## Plugin discovery and ecosystem conventions
+
+Third-party source adapters, workflow packs, and hook filters follow a lightweight,
+catalog-free convention so users and agents can find and verify them before enabling
+any code.
+
+### GitHub discovery (`flip-plugin` topic)
+
+- **Topic:** tag public plugin repositories with the GitHub topic **`flip-plugin`**
+  so anyone can discover ecosystem bundles via
+  `https://github.com/topics/flip-plugin`.
+- **Naming:** prefer `flip-<name>` for standalone adapters or packs (for example,
+  `flip-papers`, `flip-documents`), and publish immutable git tags (`vX.Y.Z`) so
+  users can pin repeatable installs.
+- **Self-locating CLI (optional):** if the plugin ships an installable Python/CLI
+  package, expose `--plugin-path` printing the absolute path to the bundle directory
+  containing `flip-plugin.toml`.
+
+### Minimal plugin manifest checklist (`flip-plugin.toml`)
+
+Every bundle directory must be self-describing before installation:
+
+- [ ] `flip-plugin.toml` at the bundle root with `[plugin]` metadata:
+  `id` (`"<publisher>/<name>"`), `version` (SemVer), `summary`, `license`,
+  `requires_flip` (e.g. `">=0.21"`), and explicit `capabilities`
+  (`["definitions"]` or `["execute:filter", ...]`).
+- [ ] `[exports]` listing every relative path to `kinds`, `disciplines`,
+  `workflows`, `skills`, and `examples` (all files must exist inside the bundle).
+- [ ] `[[filters]]` entries (only when executable) declaring `id`, `hook`,
+  `protocol = "flip-filter/1"`, `command`, `timeout_seconds` (≤ 60), and `needs`.
+- [ ] `README.md` with exact install commands, named `$FLIP_HOME/config.toml`
+  lane snippets (if it is an adapter), and honest caveats on coverage/auth.
+- [ ] `LICENSE` file matching `[plugin].license`, plus at least one offline fixture
+  or test case in `examples/` or `tests/`.
+
+### Self-verification flow (`flip plugin doctor`)
+
+Before linking or enabling any local or third-party plugin, run the four-step
+verification flow:
+
+```bash
+# 1. Validate manifest syntax, required fields, and referenced files (read-only)
+flip plugin doctor /path/to/my-flip-plugin
+
+# 2. Register the materialized bundle in $FLIP_HOME/plugins.json (does not execute)
+flip plugin link /path/to/my-flip-plugin
+flip plugin list
+
+# 3. If the plugin defines executable filters, exercise them on a fixture first
+flip filter test <publisher>/<plugin>/<filter> --input fixture.json
+
+# 4. Opt in explicitly inside the target notebook, beat, or workspace
+flip plugin enable <publisher>/<plugin>
+```
+
+`flip plugin doctor` exits `0` and prints `valid:` only when the manifest schema,
+capabilities, hook names, and every exported path check out. Run it in your
+plugin repository's CI (see `tests/test_examples_smoke.py` in Flip core for a
+ready-made pytest pattern).

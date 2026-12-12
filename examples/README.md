@@ -2,6 +2,10 @@
 
 These examples are intentionally small enough to inspect before running.
 
+- [`public-notebook-demo/`](public-notebook-demo/) is a self-contained, offline
+  pursuit notebook with graded sources (`F1`, `F2`), a pinned passage, verified
+  vs. asserted claims (`C1`, `C2`), open questions, and a 1-command `run.sh`
+  verification walkthrough.
 - [`weekly-watch/`](weekly-watch/) walks the same built-in workflow through
   three Work Session receipts and shows how the frontier changes.
 - [`plugins/systematic-review-pack/`](plugins/systematic-review-pack/) is a

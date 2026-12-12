@@ -1,0 +1,14 @@
+{"ts": "2026-12-12T18:26:09Z", "actor": "agent:demo", "op": "question.add", "id": "Q1", "text": "Did regional bus on-time performance improve between 2023 and 2025?"}
+{"ts": "2026-12-12T18:26:10Z", "actor": "agent:demo", "op": "workflow.use", "workflow": "question-pursuit@1.0"}
+{"ts": "2026-12-12T18:26:10Z", "actor": "agent:demo", "op": "session.start", "path": "sessions/2026-12-12T1826-initial-audit.md", "workflow": "question-pursuit@1.0", "phase": "orient", "item": "Q1"}
+{"ts": "2026-12-12T18:26:10Z", "actor": "agent:demo", "op": "source.add", "id": "F1", "url": "file:///fixtures/agency-otp-2023-2025.csv", "kind": "file", "status": "captured", "title": "agency-otp-2023-2025.csv"}
+{"ts": "2026-12-12T18:26:10Z", "actor": "agent:demo", "op": "source.add", "id": "F2", "url": "file:///fixtures/rider-survey-2025.txt", "kind": "file", "status": "captured", "title": "rider-survey-2025.txt"}
+{"ts": "2026-12-12T18:26:10Z", "actor": "agent:demo", "op": "source.pin", "id": "F1", "label": "annual-2023-2025", "held": "raw", "lines": [4, 4], "sha256": "0175b72c31bc26c127fc5e319f9e64d5b016f09d95646dcef165ff63759ea28c", "note": "2025 annual on-time performance row with explicit denominator and threshold"}
+{"ts": "2026-12-12T18:26:11Z", "actor": "agent:demo", "op": "source.grade", "id": "F1", "grade": "A", "independence": "independent", "from": "?"}
+{"ts": "2026-12-12T18:26:11Z", "actor": "agent:demo", "op": "source.grade", "id": "F2", "grade": "C", "independence": "self-reported", "from": "?"}
+{"ts": "2026-12-12T18:26:11Z", "actor": "agent:demo", "op": "claim.add", "id": "C1", "text": "System-wide bus on-time performance rose from 76.4% in 2023 to 81.2% in 2025", "sources": ["F1"], "load_bearing": true}
+{"ts": "2026-12-12T18:26:11Z", "actor": "agent:demo", "op": "claim.status", "id": "C1", "to": "verified", "from": "asserted"}
+{"ts": "2026-12-12T18:26:11Z", "actor": "agent:demo", "op": "claim.add", "id": "C2", "text": "Express routes improved faster than local routes after the 2024 signal-priority rollout", "sources": ["F2"], "load_bearing": false}
+{"ts": "2026-12-12T18:26:23Z", "actor": "agent:demo", "op": "question.answer", "id": "Q1", "text": "Yes: system-wide on-time performance rose from 76.4% in 2023 to 81.2% in 2025 (C1, F1§annual-2023-2025).", "from": "open"}
+{"ts": "2026-12-12T18:26:23Z", "actor": "agent:demo", "op": "question.add", "id": "Q2", "text": "Did express routes outperform local routes after the 2024 signal-priority rollout?", "resolves_via": ["Route-level 2024-2025 agency dispatch log"]}
+{"ts": "2026-12-12T18:26:24Z", "actor": "agent:demo", "op": "session.end", "path": "sessions/2026-12-12T1826-initial-audit.md", "text": "Captured and graded agency OTP table (F1) and rider survey (F2); verified system-wide improvement (C1), answered Q1, and left express-vs-local claim (C2) asserted pending Q2."}

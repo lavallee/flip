@@ -1,0 +1,4 @@
+year,quarter,scheduled_trips,on_time_trips,otp_pct,definition
+2023,Q1-Q4,412500,315150,76.4,"Within 1 min early to 5 min late at timepoints"
+2024,Q1-Q4,421800,331535,78.6,"Within 1 min early to 5 min late at timepoints"
+2025,Q1-Q4,428900,348267,81.2,"Within 1 min early to 5 min late at timepoints"
