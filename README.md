@@ -287,8 +287,13 @@ PyYAML.
 
 The CLI enforces structural invariants and exposes missing work. Source grades
 and conclusions remain research judgments rather than claims the software can
-make. Generated views and scope-aware `flip next` support bounded re-grounding; the
-expected token-efficiency benefit has not yet been benchmarked.
+make. Generated views and scope-aware `flip next` support bounded re-grounding:
+in the offline payload benchmark
+([`scripts/bench_token_efficiency.py`](scripts/bench_token_efficiency.py), UTF-8
+bytes and char/4 token estimate), `flip next` and `flip show` cut cold-pickup
+payload size by 98.5% and 95.7% on the 2-source demo notebook (15.2 KB raw) and
+by 99.7% and 98.7% on a synthetic 40-source / 60-claim multi-session notebook
+(241.5 KB raw).
 
 ## Documentation
 
