@@ -19,13 +19,25 @@ from flip import fetch, pages, sources
 
 @pytest.fixture(autouse=True)
 def _isolate_pacing(tmp_path, monkeypatch):
-    """Every fetch test gets its own FLIP_HOME and no cooldown.
+    """Every fetch test gets its own FLIP_HOME, no cooldown, and direct loopback.
 
-    Two reasons: the per-host clock is a real file and must never be written to
-    the developer's own ~/.flip during a test run, and a shared clock would make
-    the retry tests order-dependent. The pacing tests re-enable it explicitly.
+    Three reasons: the per-host clock is a real file and must never be written
+    to the developer's own ~/.flip during a test run, a shared clock would make
+    the retry tests order-dependent, and ambient proxy variables must never
+    intercept requests to the local 127.0.0.1 test server. The pacing tests
+    re-enable cooldown explicitly.
     """
     monkeypatch.setenv("FLIP_HOME", str(tmp_path / "flip-home"))
+    for var in (
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "ALL_PROXY",
+        "all_proxy",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
     # main() sets the policy globals from its flags, as a one-shot CLI process
     # may; monkeypatch restores both so a --user-agent test can't leak its
     # string into the next test's expectations.
