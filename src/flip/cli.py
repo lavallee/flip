@@ -798,16 +798,33 @@ def _explain_grade(source_id: str) -> None:
                        "they corroborate once")
 
 
+class _BasisChoice(click.Choice):
+    """click.Choice for `flip grade --basis` that reminds callers free text belongs in --notes/--note."""
+
+    def convert(self, value, param, ctx):
+        try:
+            return super().convert(value, param, ctx)
+        except click.BadParameter:
+            allowed = ", ".join(self.choices)
+            self.fail(
+                f"{value!r} is not a valid --basis. Choose one of: {allowed}. "
+                "Put free-text rationale in --notes (or --note).",
+                param,
+                ctx,
+            )
+
+
 @main.command()
 @click.argument("source_id", metavar="SOURCE_ID")
 @click.option("--independence", default=None, type=click.Choice(sources.INDEPENDENCE),
               help="The judgment's spine: independent (third party, own collection) · "
                    "corroborated · self-reported (the subject on itself) · "
                    "derivative (republishes another source — a lead, never provenance).")
-@click.option("--basis", default=None, type=click.Choice(sources.BASES),
-              help="What kind of evidence this is (official-record, platform-data, "
-                   "measured, survey, panel, single-operator, synthesis, "
-                   "spoken-management-remarks).")
+@click.option("--basis", default=None, type=_BasisChoice(sources.BASES),
+              help="Evidence basis (fixed vocabulary — put free-text rationale in --notes/--note). "
+                   "Strong (A-eligible with independent): official-record, platform-data, measured. "
+                   "Sampled/reported: survey, panel, single-operator. "
+                   "Secondary/spoken: synthesis, spoken-management-remarks.")
 @click.option("--n", default=None, metavar="TEXT",
               help='Sample/coverage AS STATED, a string — e.g. "5 respondents (85-100 of '
                    '110-125)". Strings keep an n from masquerading as the base.')
@@ -819,7 +836,8 @@ def _explain_grade(source_id: str) -> None:
                    "to ask of any number. Explicit --base-undefined caps the digest at C.")
 @click.option("--freshness", default=None, type=click.Choice(sources.FRESHNESS),
               help="fresh, or dated past the profile threshold.")
-@click.option("--notes", default=None, help="Judgment notes (why this reading).")
+@click.option("--notes", "--note", "notes", default=None,
+              help="Judgment notes / free-text rationale (why this reading).")
 @click.option("--explain", is_flag=True,
               help="Explain the source's current letter instead of writing: which "
                    "tuple fields moved it, which are documentation, and what a "
