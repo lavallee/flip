@@ -1681,7 +1681,8 @@ def grade_source(
         ("freshness", freshness, FRESHNESS),
     ):
         if value is not None and value not in allowed:
-            raise SystemExit(f"invalid {name} '{value}' (one of: {', '.join(allowed)})")
+            extra = "; put free-text rationale in --notes/--note" if name == "basis" else ""
+            raise SystemExit(f"invalid {name} '{value}' (one of: {', '.join(allowed)}{extra})")
     with pages._ids_lock(root, filename="grading.lock", operation="grading a source"):
         page = next((p for p in source_pages(root) if p.id == source_id), None)
         if page is None:

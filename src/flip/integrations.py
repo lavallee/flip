@@ -473,6 +473,114 @@ def tool_version(tool: str) -> str | None:
     return out.splitlines()[0] if out else None
 
 
+_ERROR_DETAIL_MAX_CHARS = 240
+_STRUCTURAL_CHARS = frozenset("{}[](),;:-=*\"'` \t")
+_JSON_ERROR_KEYS = ("error", "message", "detail", "reason", "msg", "title", "description")
+
+
+def _truncate_detail(text: str, max_chars: int = _ERROR_DETAIL_MAX_CHARS) -> str:
+    compact = " ".join(text.split())
+    if len(compact) <= max_chars:
+        return compact
+    return compact[: max_chars - 3].rstrip() + "..."
+
+
+def _extract_json_error(text: str) -> str | None:
+    if not text.startswith(("{", "[")):
+        return None
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, ValueError):
+        return None
+    if isinstance(data, dict):
+        parts: list[str] = []
+        nested = data.get("error")
+        if isinstance(nested, dict):
+            for k in ("message", "detail", "reason", "msg", "title", "description", "code", "type"):
+                v = nested.get(k)
+                if isinstance(v, (str, int, float)) and str(v).strip():
+                    s = str(v).strip()
+                    if s not in parts:
+                        parts.append(s)
+                    if len(parts) == 2:
+                        break
+        if not parts:
+            for k in _JSON_ERROR_KEYS:
+                v = data.get(k)
+                if isinstance(v, (str, int, float)) and str(v).strip():
+                    s = str(v).strip()
+                    if s not in parts:
+                        parts.append(s)
+                    if len(parts) == 2:
+                        break
+        if parts:
+            return ": ".join(parts)
+        if data:
+            return json.dumps(data, ensure_ascii=False)
+        return None
+    if isinstance(data, list) and data:
+        return json.dumps(data, ensure_ascii=False)
+    return None
+
+
+def _is_meaningful_error_line(line: str) -> bool:
+    stripped = line.strip()
+    return bool(stripped) and any(ch not in _STRUCTURAL_CHARS for ch in stripped)
+
+
+def _extract_error_detail(
+    stderr: bytes,
+    stdout: bytes,
+    max_chars: int = _ERROR_DETAIL_MAX_CHARS,
+) -> str:
+    """Extract a readable, bounded error summary from a failed tool's output.
+
+    Avoids surfacing bare structural lines (such as a trailing ``}`` from
+    pretty-printed JSON) and falls back to stdout when stderr is empty or
+    contains only whitespace/braces.
+    """
+    for stream in (stderr, stdout):
+        text = stream.decode("utf-8", errors="replace").strip()
+        if not text:
+            continue
+        json_detail = _extract_json_error(text)
+        if json_detail:
+            return _truncate_detail(json_detail, max_chars)
+        meaningful = [ln.strip() for ln in text.splitlines() if _is_meaningful_error_line(ln)]
+        if not meaningful:
+            continue
+        if len(meaningful) == 1:
+            return _truncate_detail(meaningful[0], max_chars)
+        selected: list[str] = []
+        total = 0
+        for line in reversed(meaningful):
+            sep = 3 if selected else 0
+            if selected and total + sep + len(line) > max_chars:
+                break
+            selected.append(line)
+            total += sep + len(line)
+            if total >= max_chars:
+                break
+        return _truncate_detail(" | ".join(reversed(selected)), max_chars)
+    return "no output"
+
+
+def _exec_error_hint(noun: str, key: str) -> str:
+    if noun == "research tool":
+        cmd = f"flip {key} --help" if key in ("find", "ask") else "flip config"
+        return (
+            f"check [research] in {config_path()}, retry with a simpler query, "
+            f"or run `{cmd}`"
+        )
+    if noun == "knowledge tool":
+        cmd = f"flip {key} --help" if key == "recall" else "flip config"
+        return (
+            f"check [knowledge] in {config_path()}, retry with a simpler query, "
+            f"or run `{cmd}`"
+        )
+    return f"check {config_path()} or run the tool directly to inspect its full output"
+
+
 def _exec(argv: list[str], cwd: Path, noun: str, key: str) -> subprocess.CompletedProcess:
     """Run a resolved command; uniform SystemExit on missing-binary / nonzero."""
     try:
@@ -483,11 +591,11 @@ def _exec(argv: list[str], cwd: Path, noun: str, key: str) -> subprocess.Complet
             f"the command in {config_path()}"
         ) from None
     if proc.returncode != 0:
-        output = proc.stderr or proc.stdout
-        lines = output.decode("utf-8", errors="replace").strip().splitlines()
-        detail = lines[-1] if lines else "no output"
+        detail = _extract_error_detail(proc.stderr, proc.stdout)
+        hint = _exec_error_hint(noun, key)
         raise SystemExit(
-            f"{noun} for '{key}' failed (exit {proc.returncode}): {shlex.join(argv)} — {detail}"
+            f"{noun} for '{key}' failed (exit {proc.returncode}): {shlex.join(argv)} — {detail}\n"
+            f"hint: {hint}"
         )
     return proc
 
