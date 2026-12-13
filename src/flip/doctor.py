@@ -445,27 +445,51 @@ def fix_notebook(root: Path) -> list[str]:
         ) from None
     done: list[str] = []
     touched = False
+    rescued_files = 0
+    repointed = 0
+    repaired_sources: list[str] = []
     for source_dir in sorted(p for p in raw.iterdir() if p.is_dir()):
         sid = source_dir.name
         # One unreadable capture must not strand the rest of the notebook
         # halfway through a repair.
+        before_done = len(done)
         try:
             rescued = _rescue_source_dir(root, sid, source_dir, provenance, done)
         except OSError as exc:
             done.append(f"skipped {sid}: {exc}")
             continue
+        rescued_files += sum(1 for line in done[before_done:] if line.startswith("rescued "))
+        source_repointed = False
         # Repoint whenever this source has been materialized — now, or by an
         # earlier run that died before it got here. Never otherwise: `local` is
         # the operator's declaration of the primary artifact, and a repair pass
         # has no business rewriting it on sources it did not touch.
         if rescued or _points_at_a_breadcrumb(root, sid, source_dir):
             if _repoint_local(root, sid):
+                source_repointed = True
+                repointed += 1
                 touched = True
+        if rescued or source_repointed:
+            repaired_sources.append(sid)
         touched = touched or rescued
     if touched:
-        from . import views
+        from . import events, views
 
         views.regenerate(root, changed=("references",))
+        parts = []
+        if rescued_files:
+            parts.append(f"{rescued_files} rescued")
+        if repointed:
+            parts.append(f"{repointed} repointed")
+        events.emit(
+            root,
+            "notebook.fix",
+            changes=rescued_files + repointed,
+            rescued=rescued_files or None,
+            repointed=repointed or None,
+            sources=repaired_sources,
+            summary=", ".join(parts),
+        )
     return done
 
 
@@ -718,6 +742,7 @@ def run_workspace_doctor(ws_root: Path, fix: bool = False) -> list[Finding]:
     # Lineage: every bound notebook carries a uid, and no uid is bound twice.
     checked: list[tuple[str, Path, str]] = []  # (handle, nb_root, rel)
     by_uid: dict[str, list[str]] = {}
+    uid_minted_roots: set[Path] = set()
     for handle in sorted(bound):
         nb_root, rel = bound[handle], ws.notebooks[handle]
         try:
@@ -738,6 +763,7 @@ def run_workspace_doctor(ws_root: Path, fix: bool = False) -> list[Finding]:
             if fix:
                 m.uid = new_uid()
                 save_manifest(nb_root, m)
+                uid_minted_roots.add(nb_root)
                 msg = f"notebook '{handle}' had no uid; minted {m.uid}"
             else:
                 msg = (
@@ -862,13 +888,33 @@ def run_workspace_doctor(ws_root: Path, fix: bool = False) -> list[Finding]:
         )
 
     if fix:
+        from . import events
+
         # Strip stale qualified aliases, then (re)qualify every bound notebook.
         # ensure_qualified_aliases rewrites only pages whose alias list actually
         # changes, so a second --fix run touches nothing.
         for handle, nb_root, _rel in checked:
+            aliases_updated = 0
             for old in sorted(stale_by_handle.get(handle, set())):
-                workspace.ensure_qualified_aliases(nb_root, handle, old_handle=old)
-            workspace.ensure_qualified_aliases(nb_root, handle)
+                aliases_updated += workspace.ensure_qualified_aliases(
+                    nb_root, handle, old_handle=old
+                )
+            aliases_updated += workspace.ensure_qualified_aliases(nb_root, handle)
+            uid_added = 1 if nb_root in uid_minted_roots else 0
+            if uid_added or aliases_updated:
+                parts = []
+                if uid_added:
+                    parts.append("1 uid minted")
+                if aliases_updated:
+                    parts.append(f"{aliases_updated} alias page(s) updated")
+                events.emit(
+                    nb_root,
+                    "notebook.fix",
+                    changes=uid_added + aliases_updated,
+                    uid_added=uid_added or None,
+                    aliases_updated=aliases_updated or None,
+                    summary=", ".join(parts),
+                )
     return findings
 
 

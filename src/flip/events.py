@@ -174,6 +174,12 @@ COMMAND_OPS: dict[str, tuple[str, ...]] = {
     "recall": ("log.add",),
     "transcript excerpt": ("transcript.excerpt",),
     "transcript unpin": ("transcript.unpin",),
+    # doctor is a read-only lint by default; --fix emits notebook.fix only when
+    # it actually repairs canonical notebook state.
+    "doctor": ("notebook.fix",),
+    # migrate emits notebook.migrate when it actually upgrades a notebook;
+    # --dry-run and refused no-op runs emit nothing.
+    "migrate": ("notebook.migrate",),
 }
 
 # Commands that only read.
@@ -193,8 +199,6 @@ READ_ONLY: frozenset[str] = frozenset({
 # record, with the reason each is out of scope for this version of the ledger.
 EXEMPT: dict[str, str] = {
     "new": "creates the notebook; a kind that seeds an entity emits that entity's row",
-    "doctor": "a lint; --fix only regenerates derived views and backfills metadata",
-    "migrate": "a one-time format migration of a whole notebook",
     "obsidian": "writes editor settings beside the notebook, not its record",
     "import": "workspace-level: copies a bundle in and binds it",
     "index": "rebuilds the machine-wide registry",

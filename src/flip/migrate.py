@@ -32,7 +32,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from . import claims, manifest, okf_spec, pages, stance
+from . import claims, events, manifest, okf_spec, pages, stance
 from .sources import PRE_08_INDEPENDENCE
 from .util import ROOT_FILE, is_notebook_root, new_uid, read_jsonl, today
 
@@ -760,6 +760,34 @@ def _load_page_notebook(root: Path) -> manifest.Manifest:
     return manifest.load_manifest(root)
 
 
+def _emit_migrate_event(
+    root: Path,
+    counts: dict,
+    *,
+    from_profile: str | None = None,
+    from_okf: str | None = None,
+) -> None:
+    """Emit a single notebook.migrate event summarizing applied changes."""
+    non_change_keys = {"already_migrated", "sources_unmigrated"}
+    applied = [
+        (name, n)
+        for name, n in counts.items()
+        if isinstance(n, int) and n > 0 and name not in non_change_keys
+    ]
+    parts = [f"{n} {name.replace('_', ' ')}" for name, n in applied]
+    if from_okf != manifest.OKF_VERSION:
+        parts.insert(0, f"OKF {from_okf or 'undeclared'} -> {manifest.OKF_VERSION}")
+    if from_profile != counts.get("profile"):
+        parts.insert(0, f"profile {from_profile or 'undeclared'} -> {counts.get('profile')}")
+    events.emit(
+        root,
+        "notebook.migrate",
+        profile=counts.get("profile"),
+        changes=sum(n for _, n in applied),
+        summary=", ".join(parts) if parts else "migrated",
+    )
+
+
 def migrate(root: Path) -> dict:
     """Upgrade the notebook at `root` to the current profile, in place.
 
@@ -782,6 +810,7 @@ def migrate(root: Path) -> dict:
         counts.update(_upgrade_pages_okf02(root))  # idempotent belt-and-suspenders
         counts.update(_upgrade_support_0_8(root))
         counts.update(_upgrade_profile(root))
+        _emit_migrate_event(root, counts, from_profile="0.3", from_okf=None)
         return counts
     m = _load_page_notebook(root)
     needs_pass, parked = _pre_08_source_pages(root)
@@ -804,12 +833,15 @@ def migrate(root: Path) -> dict:
                 "re-read: `flip grade <id> --independence … --basis …`"
             )
         raise SystemExit(msg)
+    from_profile = m.flip_version
+    from_okf = m.okf_version
     counts = _upgrade_pages_okf02(root)
     counts.update(_upgrade_support_0_8(root))
     counts.update(_upgrade_profile(root))
     if needs_pass:
         counts["sources_unmigrated"] = len(_pre_08_source_pages(root)[1])
     _regenerate_views(root)
+    _emit_migrate_event(root, counts, from_profile=from_profile, from_okf=from_okf)
     return counts
 
 

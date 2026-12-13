@@ -184,6 +184,7 @@ def attach_transcript(
 _RECEIPT_LEDGERS = (
     Path("log/log.jsonl"), Path("log/passed.jsonl"),
     Path("log/resolutions.jsonl"), Path("log/declined-forecasts.jsonl"),
+    Path("log/leads.jsonl"), Path("log/directives.jsonl"),
     Path("sources/_provenance.jsonl"), Path("derived/_derivations.jsonl"),
 )
 _RECEIPT_DIRS = (
