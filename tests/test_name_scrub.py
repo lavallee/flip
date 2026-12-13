@@ -24,10 +24,13 @@ DEFINING_FILE = REPO / "tests" / "test_website.py"
 def scrub_targets() -> list[Path]:
     found = [
         REPO / "SPEC.md",
+        REPO / "README.md",
+        REPO / "llms.txt",
         *(REPO / "src").rglob("*.py"),
         *(REPO / "src" / "flip" / "skills").rglob("*"),
         *(REPO / "tests").rglob("*.py"),
         *(REPO / "docs").rglob("*"),
+        *(REPO / "examples").rglob("*"),
     ]
     return sorted({p for p in found if p.is_file() and p != DEFINING_FILE})
 

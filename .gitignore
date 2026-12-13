@@ -21,3 +21,6 @@ __pycache__/
 
 # browser-automation scratch
 .playwright-mcp/
+
+# derived machine-local notebook view cache
+**/.flip/viewcache.json
