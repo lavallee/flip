@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Evidence Explorer — flip</title>
+<meta name="description" content="Click any claim in a real flip notebook to trace its backing source, pinned passage bytes, deterministic grade derivation, and copyable CLI commands. 100% client-side, zero install.">
+<link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="llms.txt" title="LLM-friendly documentation">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lyra Forge OSS">
+<meta property="og:title" content="Interactive Evidence Explorer — flip">
+<meta property="og:description" content="2-click proof: click a verified or asserted claim to inspect its pinned passage, deterministic source grade derivation, and exact flip CLI commands.">
+<meta property="og:url" content="https://lavallee.github.io/flip/demo.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Interactive Evidence Explorer — flip">
+<meta name="twitter:description" content="Trace a claim to its captured bytes, passage pin, and deterministic grade derivation in your browser.">
+<link rel="stylesheet" href="admiralty-oss.css">
+<style>
+  .adm-ver a { color: inherit; text-decoration: none; }
+  .adm-ver a:hover { color: var(--white); text-decoration: underline; }
+  .adm-nav-links a[aria-current="page"] { color: var(--white); text-decoration: underline; text-decoration-color: var(--magenta-d); text-underline-offset: 0.3em; }
+  .demo-hero { padding: 36px 0 40px; }
+  .demo-hero h1 { font-size: clamp(32px, 4.6vw, 50px); max-width: 24ch; }
+  .demo-hero .adm-lede { margin-bottom: 20px; font-size: 17.5px; }
+  .demo-quick-picks { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .demo-quick-label { font: 500 12px/1.2 var(--data); text-transform: uppercase; letter-spacing: 0.06em; color: var(--mist); margin-right: 4px; }
+  .demo-chip {
+    background: var(--watch);
+    color: var(--white);
+    border: 1px solid var(--rule-d);
+    border-radius: var(--radius);
+    padding: 7px 12px;
+    font: 500 13px/1.2 var(--data);
+    cursor: pointer;
+    transition: border-color var(--dur), background var(--dur);
+  }
+  .demo-chip:hover { border-color: var(--magenta-d); }
+  .demo-chip[aria-pressed="true"] { background: var(--magenta-d); color: var(--night); border-color: var(--magenta-d); font-weight: 600; }
+
+  /* Two-column interactive explorer */
+  .demo-workspace {
+    display: grid;
+    grid-template-columns: minmax(300px, 410px) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+    padding: 36px 0 48px;
+  }
+  @media (max-width: 880px) {
+    .demo-workspace { grid-template-columns: 1fr; }
+  }
+
+  .demo-col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--rule);
+    margin-bottom: 14px;
+  }
+  .demo-col-title {
+    font: 600 12px/1.3 var(--data);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0;
+  }
+  .demo-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .demo-filter-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 3px 8px;
+    font: 500 11.5px/1.3 var(--data);
+    cursor: pointer;
+  }
+  .demo-filter-btn:hover { color: var(--ink); border-color: var(--ink); }
+  .demo-filter-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+
+  /* Selectable claim and question items */
+  .demo-list { display: flex; flex-direction: column; gap: 10px; margin: 0 0 28px; padding: 0; list-style: none; }
+  .demo-item-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    cursor: pointer;
+    font: inherit;
+    transition: border-color var(--dur), background var(--dur);
+  }
+  .demo-item-btn:hover { border-color: var(--sounding); }
+  .demo-item-btn[aria-current="true"] {
+    background: var(--surface-tint);
+    border-color: var(--accent);
+    border-left-color: var(--accent);
+  }
+  .demo-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .demo-id {
+    font: 600 13px/1 var(--data);
+    color: var(--ink);
+  }
+  .demo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 600 11px/1.2 var(--data);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid currentColor;
+  }
+  .demo-badge-verified { color: var(--stbd); }
+  .demo-badge-asserted { color: var(--port); }
+  .demo-badge-answered { color: var(--stbd); }
+  .demo-badge-open { color: var(--port); }
+  .demo-badge-grade-a { color: var(--stbd); }
+  .demo-badge-grade-c { color: var(--port); }
+  .demo-badge-meta {
+    font: 500 11px/1.2 var(--data);
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  .demo-item-text {
+    margin: 0 0 8px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  .demo-item-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font: 400 12px/1.35 var(--data);
+    color: var(--muted);
+  }
+  .demo-reopen {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--rule);
+    font: 400 12.5px/1.45 var(--text);
+    color: var(--muted);
+  }
+  .demo-reopen strong { color: var(--ink); font-family: var(--data); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* Right column: Evidence inspector */
+  .demo-inspector {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .demo-chain {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 18px;
+    background: var(--navy);
+    color: var(--white);
+    border-bottom: 1px solid var(--rule-d);
+    font: 500 12.5px/1.3 var(--data);
+  }
+  .demo-chain-arrow { color: var(--sounding); }
+  .demo-chain-node {
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: var(--watch);
+    border: 1px solid var(--rule-d);
+  }
+  .demo-chain-node.is-pin { border-color: var(--magenta-d); color: var(--magenta-d); }
+  .demo-insp-body { padding: 20px 22px; }
+  .demo-insp-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .demo-insp-head h2 {
+    font: 400 24px/1.2 var(--display);
+    margin: 0;
+  }
+  .demo-verdict {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    margin: 0 0 20px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    background: var(--surface-tint);
+    border-left: 3px solid var(--stbd);
+  }
+  .demo-verdict.is-asserted { border-left-color: var(--port); }
+  .demo-verdict strong { color: var(--ink); }
+
+  .demo-subhead {
+    font: 600 11.5px/1.3 var(--data);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 22px 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .demo-subhead:first-of-type { margin-top: 0; }
+
+  /* Raw source file viewer with pinned line highlight */
+  .demo-raw {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border: 1px solid var(--code-border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    font: 400 12.5px/1.6 var(--data);
+  }
+  .demo-raw-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    background: var(--watch);
+    border-bottom: 1px solid var(--rule-d);
+    font-size: 12px;
+    color: var(--mist);
+  }
+  .demo-raw-lines { padding: 10px 0; }
+  .demo-raw-line {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 12px;
+    padding: 2px 14px;
+    white-space: pre;
+  }
+  .demo-raw-ln {
+    color: var(--sounding);
+    text-align: right;
+    user-select: none;
+  }
+  .demo-raw-line.is-pinned {
+    background: rgba(240, 106, 168, 0.16);
+    border-left: 3px solid var(--magenta-d);
+    padding-left: 11px;
+  }
+  .demo-raw-line.is-pinned .demo-raw-ln { color: var(--magenta-d); font-weight: 600; }
+  .demo-pin-meta {
+    padding: 10px 14px;
+    border-top: 1px solid var(--rule-d);
+    background: rgba(15, 42, 74, 0.55);
+    font-size: 12px;
+    color: var(--mist);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+  .demo-pin-meta strong { color: var(--magenta-d); font-weight: 600; }
+
+  /* Grade derivation grid */
+  .demo-grade-box {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    background: var(--bg);
+  }
+  .demo-grade-why {
+    margin: 0 0 10px;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .demo-grade-move {
+    margin: 0 0 12px;
+    font: 500 12.5px/1.45 var(--data);
+    color: var(--muted);
+  }
+  .demo-axes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .demo-axis {
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 8px 10px;
+    background: var(--surface);
+  }
+  .demo-axis-k {
+    display: block;
+    font: 500 11px/1.2 var(--data);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .demo-axis-v {
+    font: 600 13px/1.3 var(--data);
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  /* CLI proof panel inside inspector */
+  .demo-cli-wrap { margin-top: 16px; }
+  .demo-cli-cmd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--night);
+    border-bottom: 1px solid var(--rule-d);
+    overflow-x: auto;
+  }
+  .demo-cli-cmd code {
+    font-size: 12.5px;
+    color: var(--magenta-d);
+    white-space: nowrap;
+  }
+  .adm-panel-body [hidden] { display: none; }
+</style>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+</head>
+<body>
+
+<div class="adm-hero-band">
+  <div class="adm-wrap">
+    <nav class="adm-nav" aria-label="Primary">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <a class="adm-brand" href="index.html">
+          <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">
+          <span class="adm-brand-name">flip</span>
+        </a>
+        <span class="adm-ver"><a data-release href="https://github.com/lavallee/flip/releases/tag/v0.28.0">Flip v0.28.0</a></span>
+      </div>
+      <div class="adm-nav-links">
+        <a href="start.html">Quick start</a>
+        <a href="demo.html" aria-current="page">Evidence demo</a>
+        <a href="notebook.html">Sample notebook</a>
+        <a href="flipbook.html">Replay</a>
+        <a href="spec.html">Format</a>
+        <a href="https://github.com/lavallee/flip">GitHub</a>
+        <a href="llms.txt">llms.txt</a>
+        <button class="adm-theme-btn" type="button" id="theme-toggle" aria-label="Toggle day or night reading theme">Night</button>
+      </div>
+    </nav>
+
+    <header class="adm-hero demo-hero">
+      <p class="adm-eyebrow">Interactive Evidence Explorer · Zero-Install · Offline-First</p>
+      <h1>Trace any claim to its captured bytes.</h1>
+      <p class="adm-lede">Pre-loaded with the real <code>metro-bus-otp</code> notebook from <code>examples/public-notebook-demo/notebook/</code>. Click a claim or question below to highlight its backing source, exact pinned passage (<code>F1§annual-2023-2025</code>), deterministic grade derivation, and copyable CLI commands.</p>
+      <div class="demo-quick-picks" role="group" aria-label="Quick claim presets">
+        <span class="demo-quick-label">2-click proof:</span>
+        <button class="demo-chip" type="button" data-select-claim="C1" aria-pressed="true">1. Verified claim (C1 → F1 Grade A)</button>
+        <button class="demo-chip" type="button" data-select-claim="C2" aria-pressed="false">2. Asserted claim (C2 → F2 Grade C)</button>
+      </div>
+    </header>
+  </div>
+</div>
+
+<main class="adm-main">
+  <div class="adm-wrap">
+
+    <section class="demo-workspace" aria-label="Claim to source evidence explorer">
+      <!-- Left column: Claims & Questions -->
+      <div>
+        <div class="demo-col-head">
+          <h2 class="demo-col-title">Claims in metro-bus-otp</h2>
+          <div class="demo-filters" role="group" aria-label="Filter claims by verification status">
+            <button class="demo-filter-btn" type="button" data-filter="all" aria-pressed="true">All (2)</button>
+            <button class="demo-filter-btn" type="button" data-filter="verified" aria-pressed="false">Verified (1)</button>
+            <button class="demo-filter-btn" type="button" data-filter="asserted" aria-pressed="false">Asserted (1)</button>
+          </div>
+        </div>
+        <ul class="demo-list" id="claims-list"></ul>
+
+        <div class="demo-col-head">
+          <h2 class="demo-col-title">Questions &amp; Reopen Triggers</h2>
+        </div>
+        <ul class="demo-list" id="questions-list"></ul>
+      </div>
+
+      <!-- Right column: Live Inspector -->
+      <div class="demo-inspector" id="inspector" aria-live="polite">
+        <div class="demo-chain" id="insp-chain"></div>
+        <div class="demo-insp-body">
+          <div class="demo-insp-head">
+            <h2 id="insp-title"></h2>
+            <div id="insp-badges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+          <div class="demo-verdict" id="insp-verdict"></div>
+
+          <div class="demo-subhead">
+            <span>Backing Source &amp; Captured Bytes</span>
+            <span id="insp-source-path" style="font-weight:400;"></span>
+          </div>
+          <div class="demo-raw">
+            <div class="demo-raw-bar">
+              <span id="insp-raw-title"></span>
+              <span id="insp-raw-status"></span>
+            </div>
+            <div class="demo-raw-lines" id="insp-raw-lines"></div>
+            <div class="demo-pin-meta" id="insp-pin-meta"></div>
+          </div>
+
+          <div class="demo-subhead">
+            <span>Deterministic Grade Derivation</span>
+            <span id="insp-grade-badge"></span>
+          </div>
+          <div class="demo-grade-box">
+            <p class="demo-grade-why" id="insp-grade-why"></p>
+            <p class="demo-grade-move" id="insp-grade-move"></p>
+            <div class="demo-axes" id="insp-grade-axes"></div>
+          </div>
+
+          <div class="demo-subhead">
+            <span>Reproducible CLI Proof</span>
+            <span>examples/public-notebook-demo/notebook</span>
+          </div>
+          <div class="adm-panel demo-cli-wrap">
+            <div class="adm-panel-bar">
+              <div class="adm-tabs" role="tablist" aria-label="CLI command output">
+                <button class="adm-tab" role="tab" aria-selected="true" aria-controls="cli-panel-resolve" id="cli-tab-resolve" type="button">flip resolve</button>
+                <button class="adm-tab" role="tab" aria-selected="false" aria-controls="cli-panel-grade" id="cli-tab-grade" type="button">flip grade --explain</button>
+                <button class="adm-tab" role="tab" aria-selected="false" aria-controls="cli-panel-claims" id="cli-tab-claims" type="button">flip show --claims</button>
+              </div>
+            </div>
+            <div id="cli-panel-resolve" role="tabpanel" aria-labelledby="cli-tab-resolve">
+              <div class="demo-cli-cmd">
+                <code id="cmd-resolve-text"></code>
+                <button class="adm-copy-btn" type="button" id="cmd-resolve-copy">Copy</button>
+              </div>
+              <div class="adm-panel-body"><pre id="out-resolve-text"></pre></div>
+            </div>
+            <div id="cli-panel-grade" role="tabpanel" aria-labelledby="cli-tab-grade" hidden>
+              <div class="demo-cli-cmd">
+                <code id="cmd-grade-text"></code>
+                <button class="adm-copy-btn" type="button" id="cmd-grade-copy">Copy</button>
+              </div>
+              <div class="adm-panel-body"><pre id="out-grade-text"></pre></div>
+            </div>
+            <div id="cli-panel-claims" role="tabpanel" aria-labelledby="cli-tab-claims" hidden>
+              <div class="demo-cli-cmd">
+                <code id="cmd-claims-text">flip --notebook examples/public-notebook-demo/notebook show --claims</code>
+                <button class="adm-copy-btn" type="button" data-copy="flip --notebook examples/public-notebook-demo/notebook show --claims">Copy</button>
+              </div>
+              <div class="adm-panel-body">
+<pre>ASSERTED
+  C2 · Express routes improved faster than local routes after the 2024 signal-priority… · sources: F2 · corroboration: 0
+
+VERIFIED
+  C1 · [load-bearing] · System-wide bus on-time performance rose from 76.4% in 2023 to 81.2% in 2025 · sources: F1 · corroboration: 1</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="adm-section" id="reproduce">
+      <h2>Run this exact notebook locally</h2>
+      <p class="adm-section-lead">Every record above comes directly from <code>examples/public-notebook-demo/notebook/</code> in the <code>flip</code> repository. No API keys, no network calls, and zero external dependencies.</p>
+      <div class="adm-cta-row">
+        <div class="adm-cmdbar">
+          <span class="adm-prompt" aria-hidden="true">$</span>
+          <code>uv tool install flip-notebook</code>
+          <button class="adm-copy-btn" type="button" data-copy="uv tool install flip-notebook">Copy</button>
+        </div>
+        <div class="adm-cmdbar">
+          <span class="adm-prompt" aria-hidden="true">$</span>
+          <code>bash examples/public-notebook-demo/run.sh</code>
+          <button class="adm-copy-btn" type="button" data-copy="bash examples/public-notebook-demo/run.sh">Copy</button>
+        </div>
+        <a class="adm-btn-primary" href="start.html#install">Install Flip →</a>
+        <a class="adm-btn-ghost" href="flipbook.html#step-refused">Watch a real refusal</a>
+      </div>
+      <div class="adm-source">
+        <strong>Evidence boundary:</strong> This browser explorer displays a static snapshot of the two-claim <code>metro-bus-otp</code> demonstration notebook (<code>C1</code>, <code>C2</code>, <code>F1</code>, <code>F2</code>, <code>Q1</code>, <code>Q2</code>) so you can inspect the custody chain in two clicks without installing Python. To create, mutate, or verify your own notebooks, run the <code>flip</code> CLI locally.
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="adm-footer" aria-label="Lyra Forge OSS family">
+  <div class="adm-wrap">
+    <div class="adm-footer-top">
+      <a class="adm-footer-brand" href="https://lyra-forge.com">
+        <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
+        <span>Lyra Forge OSS</span>
+      </a>
+      <ul class="adm-siblings" aria-label="Tier 1 open source tools">
+        <li><a href="https://lavallee.github.io/somm/">somm</a></li>
+        <li><a href="https://lavallee.github.io/milton/">milton</a></li>
+        <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
+        <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
+        <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
+        <li><a href="https://lavallee.github.io/spindle/">spindle</a></li>
+        <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
+        <li><a href="https://lavallee.github.io/flip/" aria-current="page">flip</a></li>
+        <li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li>
+        <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
+      </ul>
+    </div>
+    <div class="adm-footer-meta">
+      <span>MIT License · Built by <a href="https://github.com/lavallee">Marc Lavallee</a></span>
+      <span>
+        <a href="https://lyra-forge.com">lyra-forge.com</a> ·
+        <a href="https://lavallee.github.io/">lavallee.github.io</a> ·
+        <a href="https://github.com/lavallee/flip">GitHub</a> ·
+        <a href="llms.txt">llms.txt</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var NOTEBOOK = {
+    claims: {
+      C1: {
+        id: "C1",
+        status: "verified",
+        loadBearing: true,
+        corroboration: 1,
+        firstAsserted: "2026-12-12",
+        actor: "agent:demo",
+        text: "System-wide bus on-time performance rose from 76.4% in 2023 to 81.2% in 2025",
+        claimPath: "examples/public-notebook-demo/notebook/claims/system-wide-bus-on-time-performance-rose-from.md",
+        questionId: "Q1",
+        sourceId: "F1",
+        pin: "F1\u00a7annual-2023-2025",
+        verdict: "Cleared verification gate: backed by independent official-record source F1 (grade A) with an explicit pinned passage (F1\u00a7annual-2023-2025) and 1 independent corroboration."
+      },
+      C2: {
+        id: "C2",
+        status: "asserted",
+        loadBearing: false,
+        corroboration: 0,
+        firstAsserted: "2026-12-12",
+        actor: "agent:demo",
+        text: "Express routes improved faster than local routes after the 2024 signal-priority rollout",
+        claimPath: "examples/public-notebook-demo/notebook/claims/express-routes-improved-faster-than-local-routes-after.md",
+        questionId: "Q2",
+        sourceId: "F2",
+        pin: null,
+        verdict: "Held at asserted (corroboration: 0): backing source F2 is a self-selected rider survey capped at grade C because base_defined is false. Needs route-level 2024-2025 agency dispatch logs before promotion."
+      }
+    },
+    sources: {
+      F1: {
+        id: "F1",
+        title: "agency-otp-2023-2025.csv",
+        description: "Annual transit agency on-time performance summary (2023-2025)",
+        local: "sources/raw/F1.csv",
+        refPath: "examples/public-notebook-demo/notebook/references/agency-otp-2023-2025.md",
+        grade: "A",
+        status: "captured",
+        because: "independence 'independent' + strong basis 'official-record', base not undefined",
+        toMove: "A is the ceiling",
+        axes: {
+          independence: "independent",
+          basis: "official-record",
+          base_defined: "true",
+          method: "direct agency timepoint count reconciliation",
+          record_authority: "\u2014",
+          freshness: "fresh"
+        },
+        notes: "Explicit scheduled/on-time trip counts and timepoint definition across 2023-2025",
+        excerpt: {
+          label: "annual-2023-2025",
+          lineStart: 4,
+          lineEnd: 4,
+          span: "220\u2013298",
+          sha256: "0175b72c31bc",
+          heldSha256: "7ed0b283c74d",
+          words: 10,
+          note: "2025 annual on-time performance row with explicit denominator and threshold"
+        },
+        rawLines: [
+          "year,quarter,scheduled_trips,on_time_trips,otp_pct,definition",
+          "2023,Q1-Q4,412500,315150,76.4,\"Within 1 min early to 5 min late at timepoints\"",
+          "2024,Q1-Q4,421800,331535,78.6,\"Within 1 min early to 5 min late at timepoints\"",
+          "2025,Q1-Q4,428900,348267,81.2,\"Within 1 min early to 5 min late at timepoints\""
+        ],
+        gradeExplainOut: [
+          "F1 \u00b7 grade A (derived) \u2014 agency-otp-2023-2025.csv",
+          "  because: independence 'independent' + strong basis 'official-record', base not undefined",
+          "  to move it: A is the ceiling",
+          "  moves the letter:",
+          "    independence: independent",
+          "    basis: official-record",
+          "    base_defined: true",
+          "    method: direct agency timepoint count reconciliation",
+          "    record_authority: \u2014",
+          "  documentation only (never moves the letter): n=\u2014, vintage=\u2014, freshness=fresh"
+        ].join("\n")
+      },
+      F2: {
+        id: "F2",
+        title: "rider-survey-2025.txt",
+        description: "Metro Riders Coalition Fall 2025 self-selected rider pulse summary",
+        local: "sources/raw/F2.txt",
+        refPath: "examples/public-notebook-demo/notebook/references/rider-survey-2025.md",
+        grade: "C",
+        status: "captured",
+        because: "base recorded undefined \u2014 the measured quantity itself is unspecified, which caps the digest at C whatever else the tuple says",
+        toMove: "define what is being measured, then re-grade with --base-defined",
+        axes: {
+          independence: "self-reported",
+          basis: "survey",
+          base_defined: "false",
+          method: "self-selected rider survey (n=412)",
+          record_authority: "\u2014",
+          freshness: "fresh"
+        },
+        notes: "Useful lead for express-route follow-up; self-selected sample cannot verify route-level agency performance",
+        excerpt: null,
+        rawLines: [
+          "Metro Riders Coalition \u2014 Fall 2025 Pulse Summary (n=412 self-selected respondents)",
+          "",
+          "Key takeaways reported by riders:",
+          "- 68% of respondents said buses felt more reliable in 2025 than in 2023.",
+          "- Respondents on express corridors (Routes X1, X4, X9) reported noticeably shorter",
+          "  waits after the 2024 transit signal-priority rollout, though route-level agency",
+          "  dispatch logs have not yet been published to confirm whether express routes",
+          "  improved faster than local routes."
+        ],
+        gradeExplainOut: [
+          "F2 \u00b7 grade C (derived) \u2014 rider-survey-2025.txt",
+          "  because: base recorded undefined \u2014 the measured quantity itself is unspecified, which caps the digest at C whatever else the tuple says",
+          "  to move it: define what is being measured, then re-grade with --base-defined",
+          "  moves the letter:",
+          "    independence: self-reported",
+          "    basis: survey",
+          "    base_defined: false",
+          "    method: self-selected rider survey (n=412)",
+          "    record_authority: \u2014",
+          "  documentation only (never moves the letter): n=\u2014, vintage=\u2014, freshness=fresh"
+        ].join("\n")
+      }
+    },
+    questions: [
+      {
+        id: "Q1",
+        status: "answered",
+        claimId: "C1",
+        text: "Did regional bus on-time performance improve between 2023 and 2025?",
+        answer: "Yes: system-wide on-time performance rose from 76.4% in 2023 to 81.2% in 2025 (C1, F1\u00a7annual-2023-2025).",
+        reopenWhen: "Agency revises 2025 timepoint definition or restates Q4 trip counts",
+        resolvesVia: null
+      },
+      {
+        id: "Q2",
+        status: "open",
+        claimId: "C2",
+        text: "Did express routes outperform local routes after the 2024 signal-priority rollout?",
+        answer: null,
+        reopenWhen: null,
+        resolvesVia: "Route-level 2024-2025 agency dispatch log"
+      }
+    ]
+  };
+
+  var state = { selectedClaim: "C1", filter: "all" };
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "className") node.className = attrs[k];
+        else if (k === "text") node.textContent = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    if (children) {
+      children.forEach(function (c) {
+        if (typeof c === "string") node.appendChild(document.createTextNode(c));
+        else if (c) node.appendChild(c);
+      });
+    }
+    return node;
+  }
+
+  function renderClaims() {
+    var list = document.getElementById("claims-list");
+    list.innerHTML = "";
+    ["C1", "C2"].forEach(function (cid) {
+      var claim = NOTEBOOK.claims[cid];
+      if (state.filter !== "all" && claim.status !== state.filter) return;
+      var src = NOTEBOOK.sources[claim.sourceId];
+      var isSelected = state.selectedClaim === cid;
+      var badges = [
+        el("span", {
+          className: "demo-badge " + (claim.status === "verified" ? "demo-badge-verified" : "demo-badge-asserted"),
+          text: claim.status
+        })
+      ];
+      if (claim.loadBearing) {
+        badges.push(el("span", { className: "demo-badge-meta", text: "load-bearing" }));
+      }
+      var btn = el("button", {
+        type: "button",
+        className: "demo-item-btn",
+        "aria-current": isSelected ? "true" : "false"
+      }, [
+        el("div", { className: "demo-item-top" }, [
+          el("span", { className: "demo-id", text: claim.id + " \u00b7 " + (claim.pin || src.id) }),
+          el("span", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, badges)
+        ]),
+        el("p", { className: "demo-item-text", text: claim.text }),
+        el("div", { className: "demo-item-foot" }, [
+          el("span", { text: "source: " + src.id + " (grade " + src.grade + ")" }),
+          el("span", { text: "corroboration: " + claim.corroboration })
+        ])
+      ]);
+      btn.addEventListener("click", function () { selectClaim(cid); });
+      list.appendChild(el("li", null, [btn]));
+    });
+  }
+
+  function renderQuestions() {
+    var list = document.getElementById("questions-list");
+    list.innerHTML = "";
+    NOTEBOOK.questions.forEach(function (q) {
+      var isSelected = state.selectedClaim === q.claimId;
+      var extra;
+      if (q.reopenWhen) {
+        extra = el("div", { className: "demo-reopen" }, [
+          el("strong", { text: "Reopen trigger armed: " }),
+          q.reopenWhen
+        ]);
+      } else if (q.resolvesVia) {
+        extra = el("div", { className: "demo-reopen" }, [
+          el("strong", { text: "Resolves via: " }),
+          q.resolvesVia
+        ]);
+      }
+      var children = [
+        el("div", { className: "demo-item-top" }, [
+          el("span", { className: "demo-id", text: q.id + " \u2192 " + q.claimId }),
+          el("span", {
+            className: "demo-badge " + (q.status === "answered" ? "demo-badge-answered" : "demo-badge-open"),
+            text: q.status
+          })
+        ]),
+        el("p", { className: "demo-item-text", text: q.text })
+      ];
+      if (q.answer) {
+        children.push(el("div", { className: "demo-item-foot" }, [
+          el("span", { text: "Answer (v1): " + q.answer })
+        ]));
+      }
+      if (extra) children.push(extra);
+      var btn = el("button", {
+        type: "button",
+        className: "demo-item-btn",
+        "aria-current": isSelected ? "true" : "false"
+      }, children);
+      btn.addEventListener("click", function () {
+        if (state.filter !== "all" && NOTEBOOK.claims[q.claimId].status !== state.filter) {
+          state.filter = "all";
+          updateFilterButtons();
+        }
+        selectClaim(q.claimId);
+      });
+      list.appendChild(el("li", null, [btn]));
+    });
+  }
+
+  function renderInspector() {
+    var claim = NOTEBOOK.claims[state.selectedClaim];
+    var src = NOTEBOOK.sources[claim.sourceId];
+    var q = NOTEBOOK.questions.find(function (item) { return item.id === claim.questionId; });
+
+    // Chain breadcrumb
+    var chain = document.getElementById("insp-chain");
+    chain.innerHTML = "";
+    chain.appendChild(el("span", { className: "demo-chain-node", text: q.id + " (" + q.status + ")" }));
+    chain.appendChild(el("span", { className: "demo-chain-arrow", text: "\u2192" }));
+    chain.appendChild(el("span", { className: "demo-chain-node", text: claim.id + " (" + claim.status + ")" }));
+    chain.appendChild(el("span", { className: "demo-chain-arrow", text: "\u2192" }));
+    chain.appendChild(el("span", {
+      className: "demo-chain-node" + (claim.pin ? " is-pin" : ""),
+      text: (claim.pin || src.id) + " (Grade " + src.grade + ")"
+    }));
+
+    document.getElementById("insp-title").textContent = claim.id + ": " + claim.text;
+
+    var badges = document.getElementById("insp-badges");
+    badges.innerHTML = "";
+    badges.appendChild(el("span", {
+      className: "demo-badge " + (claim.status === "verified" ? "demo-badge-verified" : "demo-badge-asserted"),
+      text: claim.status
+    }));
+    badges.appendChild(el("span", {
+      className: "demo-badge " + (src.grade === "A" ? "demo-badge-grade-a" : "demo-badge-grade-c"),
+      text: "Grade " + src.grade
+    }));
+
+    var verdict = document.getElementById("insp-verdict");
+    verdict.className = "demo-verdict" + (claim.status === "asserted" ? " is-asserted" : "");
+    verdict.innerHTML = "";
+    verdict.appendChild(el("strong", { text: claim.status === "verified" ? "Verification status: " : "Why still asserted: " }));
+    verdict.appendChild(document.createTextNode(claim.verdict));
+
+    // Raw source viewer
+    document.getElementById("insp-source-path").textContent = src.local;
+    document.getElementById("insp-raw-title").textContent = src.id + " \u00b7 " + src.title + " \u2014 " + src.description;
+    document.getElementById("insp-raw-status").textContent = src.excerpt ? "pinned: " + src.id + "\u00a7" + src.excerpt.label : "unpinned raw capture";
+
+    var linesEl = document.getElementById("insp-raw-lines");
+    linesEl.innerHTML = "";
+    src.rawLines.forEach(function (lineText, idx) {
+      var ln = idx + 1;
+      var pinned = src.excerpt && ln >= src.excerpt.lineStart && ln <= src.excerpt.lineEnd;
+      linesEl.appendChild(el("div", {
+        className: "demo-raw-line" + (pinned ? " is-pinned" : "")
+      }, [
+        el("span", { className: "demo-raw-ln", text: String(ln) }),
+        el("span", { text: lineText || " " })
+      ]));
+    });
+
+    var pinMeta = document.getElementById("insp-pin-meta");
+    pinMeta.innerHTML = "";
+    if (src.excerpt) {
+      pinMeta.appendChild(el("span", null, [el("strong", { text: "Pinned passage: " }), src.id + "\u00a7" + src.excerpt.label]));
+      pinMeta.appendChild(el("span", { text: "lines " + src.excerpt.lineStart + "\u2013" + src.excerpt.lineEnd + " \u00b7 bytes " + src.excerpt.span }));
+      pinMeta.appendChild(el("span", { text: "sha256 " + src.excerpt.sha256 + " (held " + src.excerpt.heldSha256 + ")" }));
+      pinMeta.appendChild(el("span", { text: src.excerpt.note }));
+    } else {
+      pinMeta.appendChild(el("span", null, [el("strong", { text: "No passage pin: " }), src.notes]));
+    }
+
+    // Grade derivation
+    var gradeBadge = document.getElementById("insp-grade-badge");
+    gradeBadge.innerHTML = "";
+    gradeBadge.appendChild(el("span", {
+      className: "demo-badge " + (src.grade === "A" ? "demo-badge-grade-a" : "demo-badge-grade-c"),
+      text: src.id + " \u00b7 Grade " + src.grade + " (derived)"
+    }));
+    document.getElementById("insp-grade-why").textContent = "Because: " + src.because;
+    document.getElementById("insp-grade-move").textContent = "To move it: " + src.toMove;
+
+    var axesEl = document.getElementById("insp-grade-axes");
+    axesEl.innerHTML = "";
+    Object.keys(src.axes).forEach(function (k) {
+      axesEl.appendChild(el("div", { className: "demo-axis" }, [
+        el("span", { className: "demo-axis-k", text: k }),
+        el("span", { className: "demo-axis-v", text: src.axes[k] })
+      ]));
+    });
+
+    // CLI commands & outputs
+    var resolveCmd = "flip --notebook examples/public-notebook-demo/notebook resolve " + claim.id;
+    var gradeCmd = "flip --notebook examples/public-notebook-demo/notebook grade " + src.id + " --explain";
+
+    document.getElementById("cmd-resolve-text").textContent = resolveCmd;
+    document.getElementById("cmd-resolve-copy").setAttribute("data-copy", resolveCmd);
+    document.getElementById("out-resolve-text").textContent =
+      claim.claimPath + "\n\n# Backing source page:\n$ flip --notebook examples/public-notebook-demo/notebook resolve " +
+      src.id + "\n" + src.refPath;
+
+    document.getElementById("cmd-grade-text").textContent = gradeCmd;
+    document.getElementById("cmd-grade-copy").setAttribute("data-copy", gradeCmd);
+    document.getElementById("out-grade-text").textContent = src.gradeExplainOut;
+  }
+
+  function updateQuickPicks() {
+    document.querySelectorAll("[data-select-claim]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-select-claim") === state.selectedClaim ? "true" : "false");
+    });
+  }
+
+  function updateFilterButtons() {
+    document.querySelectorAll("[data-filter]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-filter") === state.filter ? "true" : "false");
+    });
+  }
+
+  function selectClaim(cid) {
+    state.selectedClaim = cid;
+    updateQuickPicks();
+    renderClaims();
+    renderQuestions();
+    renderInspector();
+  }
+
+  // Bind quick picks
+  document.querySelectorAll("[data-select-claim]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var cid = btn.getAttribute("data-select-claim");
+      if (state.filter !== "all" && NOTEBOOK.claims[cid].status !== state.filter) {
+        state.filter = "all";
+        updateFilterButtons();
+      }
+      selectClaim(cid);
+    });
+  });
+
+  // Bind status filters
+  document.querySelectorAll("[data-filter]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.filter = btn.getAttribute("data-filter");
+      updateFilterButtons();
+      if (state.filter !== "all" && NOTEBOOK.claims[state.selectedClaim].status !== state.filter) {
+        state.selectedClaim = state.filter === "verified" ? "C1" : "C2";
+        updateQuickPicks();
+      }
+      renderClaims();
+      renderQuestions();
+      renderInspector();
+    });
+  });
+
+  // Theme toggle
+  var root = document.documentElement;
+  var themeBtn = document.getElementById("theme-toggle");
+  var saved = null;
+  try { saved = localStorage.getItem("adm-theme"); } catch (e) {}
+  if (saved === "dark") { root.setAttribute("data-theme", "dark"); themeBtn.textContent = "Day"; }
+  themeBtn.addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark";
+    if (dark) {
+      root.removeAttribute("data-theme");
+      themeBtn.textContent = "Night";
+      try { localStorage.setItem("adm-theme", "light"); } catch (e) {}
+    } else {
+      root.setAttribute("data-theme", "dark");
+      themeBtn.textContent = "Day";
+      try { localStorage.setItem("adm-theme", "dark"); } catch (e) {}
+    }
+  });
+
+  // Copy buttons (reads current data-copy dynamically)
+  document.querySelectorAll(".adm-copy-btn").forEach(function (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var text = copyBtn.getAttribute("data-copy");
+      if (text && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          var prev = copyBtn.textContent;
+          copyBtn.textContent = "Copied";
+          setTimeout(function () { copyBtn.textContent = prev; }, 1400);
+        });
+      }
+    });
+  });
+
+  // CLI tabs
+  var tabs = document.querySelectorAll(".adm-tab");
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      tabs.forEach(function (t) {
+        t.setAttribute("aria-selected", "false");
+        var panel = document.getElementById(t.getAttribute("aria-controls"));
+        if (panel) panel.hidden = true;
+      });
+      tab.setAttribute("aria-selected", "true");
+      var target = document.getElementById(tab.getAttribute("aria-controls"));
+      if (target) target.hidden = false;
+    });
+  });
+
+  selectClaim("C1");
+})();
+</script>
+</body>
+</html>
