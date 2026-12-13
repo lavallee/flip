@@ -6,6 +6,25 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-13
+
+### Added
+
+- **Offline cold-pickup token-efficiency benchmark (`scripts/bench_token_efficiency.py`):** Reproducible offline benchmark comparing full raw notebook dumps against `flip next`, `flip show`, `flip show --claims`, and `flip snapshot` (measuring 96.8%–99.7% cold-pickup reduction on a 40-source / 60-claim multi-session notebook).
+- **Append-only mutation events for `migrate` and `doctor --fix` (`src/flip/events.py`, `src/flip/doctor.py`, `src/flip/migrate.py`):** Emits `notebook.migrate` and `notebook.fix` events when canonical notebook state actually changes (remaining silent on `--dry-run` and clean no-ops).
+- **Offline public notebook demo, plugin discovery conventions, and interactive Evidence Explorer:** Added `examples/public-notebook-demo/`, refreshed `llms.txt` (`uvx` support), unified the brochure onto the Admiralty OSS design system, and added the interactive Claim → Source Evidence Explorer (`demo.html`).
+- **`--note` alias on `flip grade`:** Accepted alongside `--notes` with grouped `--basis` help and clearer validation hints.
+
+### Changed
+
+- **Session materiality receipts (`src/flip/sessions.py`):** Added `log/leads.jsonl` and `log/directives.jsonl` to `_RECEIPT_LEDGERS` so sessions that only record leads or directives produce non-empty `flip-session-receipt/1` receipts.
+- **Research tool error diagnostics (`src/flip/integrations.py`):** Improved `flip find` / `flip ask` failure reporting to extract meaningful JSON/stderr error details (never a bare `}`) with actionable hints.
+
+### Fixed
+
+- **Loopback proxy isolation (`tests/test_fetch.py`):** Cleared proxy environment variables and set `NO_PROXY=127.0.0.1,localhost` in `_isolate_pacing` so loopback fetch tests pass in proxied environments.
+- **Repository hygiene:** Removed committed derived `.flip/viewcache.json` from `examples/public-notebook-demo/notebook`, added `**/.flip/viewcache.json` to `.gitignore`, expanded `tests/test_name_scrub.py` to cover `examples/`, `README.md`, and `llms.txt`, and added `tests/test_llms_sync.py`.
+
 ## [0.28.0] — 2026-12-02
 
 ### Added
