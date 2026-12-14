@@ -1,7 +1,7 @@
 window.__FLIP_META__ = {
-  "generated": "2026-12-13T21:29:21+00:00",
+  "generated": "2026-12-14T00:23:23+00:00",
   "version": "0.29.0",
-  "revision": "1dcab5d",
+  "revision": "608cc63",
   "requires_python": ">=3.12",
   "dependencies": [
     "click>=8.1",
@@ -9,7 +9,7 @@ window.__FLIP_META__ = {
   ],
   "license": "MIT",
   "package": "flip-notebook",
-  "tests": 1490,
+  "tests": 1492,
   "spec_status": "draft v0.29 \u00b7 2026-12-13",
   "spec_lines": 2520,
   "skills": [

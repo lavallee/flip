@@ -51,17 +51,12 @@ def test_no_internal_names_anywhere_in_the_deployable_site():
     assert not offenders, "internal names in the deployable site: " + "; ".join(offenders)
 
 
-ALLOWED_EXTERNAL_ASSETS = {
-    "https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H",
-}
-
-
 def test_no_external_assets():
     """A site that renders from file:// cannot depend on a CDN.
 
     External *links* are fine; external stylesheets, scripts, images, and fonts
-    are not — they would break offline rendering and leak reader requests
-    (except explicitly allowlisted analytics).
+    are not — they would break offline rendering and leak reader requests.
+    Analytics is injected post-verify in the Pages workflow.
     """
     pattern = re.compile(
         r"<(?:script|link|img|iframe|source)\b[^>]*\b(?:src|href)\s*=\s*[\"']((?:https?:|//)[^\"']+)[\"']",
@@ -70,9 +65,7 @@ def test_no_external_assets():
     for name in PAGES:
         html = (SITE / name).read_text(encoding="utf-8")
         # Anchor hrefs are allowed; only asset-bearing elements are checked.
-        disallowed = [
-            url for url in pattern.findall(html) if url not in ALLOWED_EXTERNAL_ASSETS
-        ]
+        disallowed = pattern.findall(html)
         assert not disallowed, f"{name} loads an external asset: {', '.join(disallowed)}"
 
 

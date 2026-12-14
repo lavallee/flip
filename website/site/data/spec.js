@@ -1,5 +1,5 @@
 window.__FLIP_SPEC__ = {
-  "generated": "2026-12-13T21:29:21+00:00",
+  "generated": "2026-12-14T00:23:23+00:00",
   "sections": [
     {
       "number": "1",
