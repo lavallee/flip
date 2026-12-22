@@ -82,6 +82,11 @@ D1 · Start with Essex
 $ flip pass "2019 funding blog post" --reason "republishes state PR verbatim, no added data"
 passed 2026-07-10T19:59:41Z · republishes state PR verbatim, no added data
 
+$ flip pass "1874 audit of the Essex schools" --reason "no entry under Essex or Esssex" \
+    --absent-from named_surfaces --surface "state archive catalogue" --about C3 \
+    --control "same catalogue, 'Bergen audit 1874' returned 2 items"
+passed 2026-07-10T20:04:10Z · no entry under Essex or Esssex
+
 $ flip question add "Does the fall predate the funding change?"
 Q1 open · Does the fall predate the funding change?
 
@@ -218,7 +223,7 @@ group. The leaves you reach for most:
 | record a reading | `flip source read <id> [--note …]` — after actually reading the source |
 | what changed | `flip events [--since TS] [--op PREFIX] [--id ID] [--limit N] [--json]` — one row per write, from `log/events.jsonl` |
 | whole-notebook read | `flip snapshot [--log-limit N]` — one JSON document (`flip-snapshot/1`); local, ignores visibility policy |
-| log / sessions | `flip log "<text>"` · `flip session start\|end` |
+| log / sessions | `flip log "<text>"` · `flip session start\|end\|list` |
 | views | `flip show [--claims\|--stale] [--json]` · `flip ws show [--open\|--claims] [--json]` |
 | resolve an id | `flip open <ref>` · `flip resolve <ref> --json` |
 | lint | `flip doctor [--json] [--code <code>] [--limit N]` · `flip doctor --fix` · `flip doctor --workspace [--fix]` |

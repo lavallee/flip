@@ -1,6 +1,6 @@
 # flip — the reporter's notebook format
 
-**Status:** draft v0.29 · 2026-12-13
+**Status:** draft v0.30 · 2026-12-22
 **What this is:** a spec for a consistent, pluggable, git-friendly format for
 reporter's-notebook-style research corpora created and maintained by any mix of
 humans and agents — plus the tooling and skills that encourage proper use.
@@ -1614,7 +1614,10 @@ flip-render/2.
   carries its scope — `absent_from: corpus | named_surfaces | world` — and
   only `corpus` may be asserted without naming the surfaces checked
   (`surfaces: [...]`): a true statement about a corpus must not travel as a
-  false statement about the world.
+  false statement about the world. `about: [...]` names what the search
+  concerned, as flip ids or ids a plugin owns. `control` records the search
+  that should have succeeded on the same surface and did, which is what
+  separates an absence from a search tool that failed silently.
 - **`log/events.jsonl`** (append-only) — write events. Every command that
   changes a notebook appends at least one row:
   `{"ts": "2026-11-16T21:00:00Z", "actor": "human:jane", "op":

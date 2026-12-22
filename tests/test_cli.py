@@ -1048,7 +1048,7 @@ def test_unknown_leaf_lists_subcommands_when_no_guess(tmp_path, monkeypatch):
     result = invoke(["session", "frobnicate"])
     assert result.exit_code != 0
     assert "no such subcommand 'frobnicate'" in result.output
-    assert "subcommands: end, start" in result.output
+    assert "subcommands: end, list, start" in result.output
 
 
 # ---------------------------------------------------------------- doctor: expected vs real (E3)

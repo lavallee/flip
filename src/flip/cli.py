@@ -96,6 +96,15 @@ class SuggestGroup(click.Group):
     nearest-leaf *suggestion* and the subcommand list, never auto-execution
     (Lane E). Applied to every flip group so the hint is uniform."""
 
+    # Verbs people and agents carry over from other tools. Each entry was typed
+    # at the top level in real sessions and met only a command dump.
+    REACHED_FOR = {
+        "init": "flip new <slug> --kind <kind>",
+        "status": "flip show",
+        "check": "flip doctor",
+        "profile": "flip kind list",
+    }
+
     def resolve_command(self, ctx, args):
         if args:
             name = args[0]
@@ -107,7 +116,10 @@ class SuggestGroup(click.Group):
         names = sorted(self.list_commands(ctx))
         near = difflib.get_close_matches(name, names, n=1, cutoff=0.6)
         path = ctx.command_path  # e.g. "flip question"
-        if near:
+        known = self.REACHED_FOR.get(name) if ctx.parent is None else None
+        if known:
+            guess = f"did you mean `{known}`? "
+        elif near:
             guess = f"did you mean `{path} {near[0]}`? "
         elif "add" in names:
             guess = f'did you mean `{path} add "{name}"`? '
@@ -1392,8 +1404,14 @@ def decide(question: str, decision: str, why: str, rejected: tuple[str, ...]) ->
                    "named_surfaces/world (must name --surface(s) checked).")
 @click.option("--surface", "surfaces", multiple=True, metavar="SURFACE",
               help="A surface this absence was checked against; repeatable.")
+@click.option("--about", multiple=True, metavar="REF",
+              help="What the search concerned: a flip id (C3, Q2) or a plugin's own id, "
+                   "such as a person; repeatable.")
+@click.option("--control", default=None, metavar="TEXT",
+              help="The search that should succeed on the same surface, and what it "
+                   "returned. Shows the empty result was not a silent failure.")
 def pass_(text: str, reason: str, url: str | None, absent_from: str | None,
-          surfaces: tuple[str, ...]) -> None:
+          surfaces: tuple[str, ...], about: tuple[str, ...], control: str | None) -> None:
     """Record negative evidence — considered and rejected — in log/passed.jsonl.
 
     Use when you rule something out, so the next pass (human or agent)
@@ -1401,8 +1419,12 @@ def pass_(text: str, reason: str, url: str | None, absent_from: str | None,
     say where it looked.
     """
     row = ledgers.add_passed(require_notebook_root(), text, reason, url=url,
-                             absent_from=absent_from, surfaces=list(surfaces))
+                             absent_from=absent_from, surfaces=list(surfaces),
+                             about=list(about), control=control)
     click.echo(f"passed {row['ts']} · {row['reason']}")
+    if absent_from in ("named_surfaces", "world") and not row.get("control"):
+        click.echo("note: no --control recorded; run a search you know should succeed on "
+                   "the same surface, so this absence is not a silent search failure", err=True)
 
 
 @main.group(cls=SuggestGroup)
@@ -2379,6 +2401,22 @@ def session_start(slug: str, model: str | None, tools: tuple[str, ...],
                                   tools=list(tools) or None, workflow=workflow,
                                   phase=phase, item=item)
     click.echo(str(path))
+
+
+@session.command("list")
+@click.option("--open", "open_only", is_flag=True, help="Only sessions not yet ended.")
+@click.option("--json", "as_json", is_flag=True, help="Emit the rows as JSON.")
+def session_list(open_only: bool, as_json: bool) -> None:
+    """List work sessions, newest first, with the slug `session end` takes."""
+    rows = sessions.list_sessions(require_notebook_root(), open_only=open_only)
+    if as_json:
+        click.echo(json.dumps(rows, ensure_ascii=False, indent=2))
+        return
+    if not rows:
+        click.echo("no open sessions" if open_only else "no sessions yet")
+    for row in rows:
+        state = f"ended {row['ended']}" if row["ended"] else "OPEN"
+        click.echo(f"{row['slug']}  {state}  {row['path']}")
 
 
 @session.command("end")

@@ -993,7 +993,9 @@ def _check_profile(
         else "it appears with use; required before done/published/archived"
     )
     for rel in profile.requires:
-        if not (root / rel).exists():
+        # A plugin kind's file contract may be a glob (genealogy/people/*.toml).
+        present = any(root.glob(rel)) if any(c in rel for c in "*?[") else (root / rel).exists()
+        if not present:
             msg = f"profile '{profile.id}' requires {rel} ({detail}); create it"
             # Not yet closed: this is an appears-with-use notice (expected),
             # not a real finding — segregated in the CLI's output (E3).

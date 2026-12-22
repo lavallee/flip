@@ -6,6 +6,48 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-22
+
+A week of agents working in real notebooks, read back from their session logs.
+Each entry below answers something one of them hit.
+
+### Added
+
+- **`flip pass --about REF` and `--control TEXT`.** A negative search can name
+  what it concerned (a flip id, which must exist, or an id a plugin owns) and
+  the search that should have succeeded on the same surface and did. Catalogues
+  and search tools fail silently; without a control, an empty result and a
+  broken query look the same. `flip pass` notes a missing control when the
+  absence is scoped beyond the corpus.
+- **`flip session list [--open] [--json]`** shows each session with the slug
+  `flip session end` takes.
+
+### Changed
+
+- **`flip new` and `flip beat graduate` apply the kind's `[defaults]`,** as
+  `flip kind adopt` already did. A kind that defaults to private no longer
+  starts out internal. `--visibility` still wins. Of the built-in kinds this
+  changes `decision-packet` (now `client-confidential`) and `lit-review`
+  (six-month freshness) at creation; existing notebooks are untouched.
+- **`flip snapshot` keeps `absent_from`, `surfaces`, `about` and `control`** on
+  passed rows. The scope of an absence was recorded and then dropped.
+- **Bundle locks ignore tool litter** (`.venv`, test and lint caches,
+  `*.egg-info`), so running a plugin's tests no longer reports content drift.
+  A directory a handler runs from always stays in the hash. Locks written by
+  earlier versions remain valid.
+- `flip init`, `flip status`, `flip check` and `flip profile` answer with the
+  command that was meant.
+
+### Fixed
+
+- **`flip session end sessions/<file>.md` crashed after closing the session.**
+  A notebook-relative path wrote the page, then failed before its event row.
+  A page outside the notebook is now refused before anything is written.
+- **Profile requirements that are globs** (`genealogy/people/*.toml`) were
+  always reported missing by `flip doctor`.
+- A kind file that fails to parse reports its own error at `flip new` instead
+  of "unknown profile kind".
+
 ## [0.29.0] — 2026-12-13
 
 ### Added
