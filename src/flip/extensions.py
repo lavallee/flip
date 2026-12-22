@@ -390,10 +390,29 @@ def _save_scope_pins(root: Path, pins: list[str]) -> None:
     raise SystemExit(f"{root}: not a Flip notebook, beat, or workspace root")
 
 
-def _bundle_hash(plugin: Plugin) -> str:
+# Written by tooling, not by the bundle's author: an editable install or a test
+# run must not read as someone changing the bundle. Directories that can hold
+# shipped code (build/, dist/, node_modules/) stay in the hash.
+_HASH_IGNORED = frozenset({".git", "__pycache__"})
+_TOOL_LITTER = frozenset({".venv", ".pytest_cache", ".ruff_cache", ".mypy_cache"})
+
+
+def _bundle_hash(plugin: Plugin, *, legacy: bool = False) -> str:
+    """Content hash of a bundle. `legacy` reproduces the pre-0.30 hash, which
+    also covered tool litter, so existing locks stay valid until re-enabled."""
+    ignored = _HASH_IGNORED
+    if not legacy:
+        # Anything a handler actually runs from stays covered.
+        used = {part for handler in plugin.handlers for arg in handler.command
+                for part in Path(arg).parts}
+        ignored = _HASH_IGNORED | (_TOOL_LITTER - used)
     digest = hashlib.sha256()
     for path in sorted(plugin.root.rglob("*")):
-        if not path.is_file() or any(part in (".git", "__pycache__") for part in path.parts):
+        if not path.is_file() or any(part in _HASH_IGNORED for part in path.parts):
+            continue
+        parts = path.relative_to(plugin.root).parts
+        if any(part in ignored for part in parts) or (
+                not legacy and any(part.endswith(".egg-info") for part in parts)):
             continue
         digest.update(path.relative_to(plugin.root).as_posix().encode())
         digest.update(b"\0")
@@ -446,7 +465,7 @@ def validate_lock(root: Path) -> list[str]:
             )
         if row.get("path") != str(plugin.root):
             messages.append(f"extension lock path drift for {plugin.id}")
-        if row.get("sha256") != _bundle_hash(plugin):
+        if row.get("sha256") not in (_bundle_hash(plugin), _bundle_hash(plugin, legacy=True)):
             messages.append(
                 f"extension bundle content drift for {plugin.id}; review changes, then re-enable"
             )

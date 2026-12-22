@@ -325,7 +325,7 @@ by 99.7% and 98.7% on a synthetic 40-source / 60-claim multi-session notebook
 - [Running a beat on a loop](docs/loops.md) — standing policy and unattended passes
 - [llms.txt](llms.txt) — compact documentation map for agents
 
-Status: spec draft v0.29; package 0.29.0; Python 3.12+; MIT licensed. Built and
+Status: spec draft v0.30; package 0.30.0; Python 3.12+; MIT licensed. Built and
 maintained by [Marc Lavallee](https://github.com/lavallee). Changes are tracked
 in [CHANGELOG.md](CHANGELOG.md); [issues](https://github.com/lavallee/flip/issues)
 and contributions through [CONTRIBUTING.md](CONTRIBUTING.md) are welcome.

@@ -434,7 +434,9 @@ def snapshot(root: Path, log_limit: int = DEFAULT_LOG_LIMIT) -> dict:
         "forecasts": forecast.list_forecasts(root),
         "commissions": commissions.list_commissions(root),
         "passed": [
-            {key: row.get(key) for key in ("ts", "text", "reason", "url", "actor")}
+            {**{key: row.get(key) for key in ("ts", "text", "reason", "url", "actor")},
+             **{key: row[key] for key in ("absent_from", "surfaces", "about", "control")
+                if row.get(key)}}
             for row in _ledger(root, ledgers.PASSED)
         ],
         "leads": leads.list_leads(root, include_all=True),

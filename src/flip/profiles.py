@@ -143,7 +143,9 @@ def load_profile(kind: str, notebook_root: Path | None = None) -> Profile:
 
     try:
         k = kinds_mod.load_kind(kind, notebook_root)
-    except SystemExit:
+    except SystemExit as exc:
+        if not str(exc).startswith("unknown kind"):
+            raise  # a kind file that exists but does not parse: say so
         raise SystemExit(
             f"unknown profile kind '{kind}' (no shipped or notebook-local definition); "
             f"shipped: {', '.join(sorted(list_profiles()))}"

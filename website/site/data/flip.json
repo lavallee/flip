@@ -1,7 +1,7 @@
 {
-  "generated": "2026-12-14T00:23:23+00:00",
-  "version": "0.29.0",
-  "revision": "608cc63",
+  "generated": "2026-12-22T14:44:02+00:00",
+  "version": "0.30.0",
+  "revision": "42c7d30",
   "requires_python": ">=3.12",
   "dependencies": [
     "click>=8.1",
@@ -9,9 +9,9 @@
   ],
   "license": "MIT",
   "package": "flip-notebook",
-  "tests": 1492,
-  "spec_status": "draft v0.29 \u00b7 2026-12-13",
-  "spec_lines": 2520,
+  "tests": 1503,
+  "spec_status": "draft v0.30 \u00b7 2026-12-22",
+  "spec_lines": 2523,
   "skills": [
     "notebook-audit",
     "notebook-create",
@@ -1415,9 +1415,14 @@
         "command": "flip migrate",
         "group": "flip",
         "name": "migrate",
-        "purpose": "Upgrade a notebook in place to the current profile version.",
+        "purpose": "Upgrade a notebook's OKF format and Flip profile in place.",
         "arguments": [],
-        "options": []
+        "options": [
+          {
+            "name": "--dry-run",
+            "required": false
+          }
+        ]
       },
       {
         "command": "flip new",
@@ -1513,6 +1518,14 @@
           },
           {
             "name": "--surface",
+            "required": false
+          },
+          {
+            "name": "--about",
+            "required": false
+          },
+          {
+            "name": "--control",
             "required": false
           }
         ]
@@ -1919,6 +1932,23 @@
           },
           {
             "name": "--check",
+            "required": false
+          }
+        ]
+      },
+      {
+        "command": "flip session list",
+        "group": "flip session",
+        "name": "list",
+        "purpose": "List work sessions, newest first, with the slug `session end` takes.",
+        "arguments": [],
+        "options": [
+          {
+            "name": "--open",
+            "required": false
+          },
+          {
+            "name": "--json",
             "required": false
           }
         ]

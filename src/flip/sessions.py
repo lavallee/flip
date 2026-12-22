@@ -127,7 +127,13 @@ def _find_session(root: Path, path_or_slug: Path | str) -> Path:
     p = Path(str(path_or_slug))
     for candidate in (p, root / p, root / SESSIONS / p.name):
         if candidate.is_file():
-            return candidate
+            # Absolute, so callers can state it relative to the root: a path
+            # typed relative to the notebook used to close the session on disk
+            # and then crash before its event was written.
+            candidate = candidate.resolve()
+            if not candidate.is_relative_to(root.resolve()):
+                raise SystemExit(f"{path_or_slug} is outside this notebook ({root})")
+            return root / candidate.relative_to(root.resolve())
     sessions_dir = root / SESSIONS
     slug = re.sub(r"[^a-z0-9._-]+", "-", str(path_or_slug).lower()).strip("-.")
     if slug and sessions_dir.is_dir():
@@ -140,6 +146,27 @@ def _find_session(root: Path, path_or_slug: Path | str) -> Path:
         f"no session file matching '{path_or_slug}' under {SESSIONS}/; "
         "pass the path returned by `flip session start`, or the slug it was started with"
     )
+
+
+def list_sessions(root: Path, open_only: bool = False) -> list[dict]:
+    """Every session page, newest first (the stamped names sort by time)."""
+    root = util.require_notebook_root(root)
+    folder = root / SESSIONS
+    rows = []
+    for path in sorted(folder.glob("*.md"), reverse=True) if folder.is_dir() else []:
+        slug = _slug_of(path.name)
+        if slug is None:
+            continue
+        fm = pages.read_page(path).fm
+        if open_only and fm.get("ended"):
+            continue
+        rows.append({
+            "slug": slug, "path": path.relative_to(root).as_posix(),
+            "started": str(fm.get("started") or "") or None,
+            "ended": str(fm.get("ended") or "") or None,
+            "model": fm.get("model"),
+        })
+    return rows
 
 
 def attach_transcript(

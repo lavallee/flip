@@ -102,7 +102,7 @@ def create_notebook(
 ) -> Path:
     """Create a notebook at `dest`, including any profile-owned seed artifacts.
 
-    Policy starts at the Manifest defaults, overlaid with the profile's
+    Policy starts at the Manifest defaults, overlaid with the kind's, the profile's
     forced_policy, then the explicit `visibility` argument if given. All
     validation runs before mkdir, so a bad call creates nothing. Returns
     `dest`.
@@ -122,6 +122,15 @@ def create_notebook(
         slug=slug, uid=new_uid(), title=title, kind=kind,
         created=today(), updated=today(),
     )
+    # The kind's own manifest defaults, which `flip kind adopt` already honoured:
+    # a kind that says private must not start out internal.
+    from . import kinds
+    if kinds.kind_exists(kind):
+        for key, value in kinds.load_kind(kind).defaults.items():
+            if hasattr(m, key):
+                setattr(m, key, value)
+        if m.visibility not in VISIBILITIES:
+            raise SystemExit(f"kind '{kind}' sets an invalid default visibility '{m.visibility}'")
     for key, value in profile.forced_policy.items():
         if key in DEFAULT_POLICY:
             setattr(m, key, value)

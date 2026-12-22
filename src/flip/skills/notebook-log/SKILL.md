@@ -53,7 +53,9 @@ the explicit `--actor` flag overrides it for one command.
    - assertions the work now leans on → `flip claim add --source ...`
    - follow-ups → `flip question add "<q>"`
    - forks resolved → `flip decide --question ... --decision ... --why ...`
-   - roads not taken → `flip pass "<thing>" --reason "<why rejected>"`
+   - roads not taken → `flip pass "<thing>" --reason "<why rejected>"`;
+     for a search that found nothing add `--about <id>` and `--control
+     "<a search that should succeed there, and what it returned>"`
    - leads still open (`flip lead list`) → capture, `flip pass --url`, or
      `flip lead dismiss <url> --reason "<why>"`; leave open only what the next
      episode should pick up

@@ -184,6 +184,7 @@ COMMAND_OPS: dict[str, tuple[str, ...]] = {
 
 # Commands that only read.
 READ_ONLY: frozenset[str] = frozenset({
+    "session list",
     "cli", "next", "show", "open", "resolve", "events", "snapshot",
     "source list", "source passage list", "source passage read", "claim list", "claim exposure", "question list",
     "commission list", "forecast list", "forecast due", "transcript list", "transcript read",

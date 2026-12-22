@@ -28,6 +28,7 @@ from . import events, manifest, pages, revisions, util, views
 
 LOG = Path("log") / "log.jsonl"
 PASSED = Path("log") / "passed.jsonl"
+_FLIP_ID = re.compile(r"^[A-Z]{1,3}\d+$")
 
 DESCRIPTION_LIMIT = 160
 
@@ -112,8 +113,15 @@ def add_passed(
     url: str | None = None,
     absent_from: str | None = None,
     surfaces: list[str] | None = None,
+    about: list[str] | None = None,
+    control: str | None = None,
 ) -> dict:
     """Append negative evidence — considered and rejected — to log/passed.jsonl.
+
+    `about` names what the search concerned: flip ids (which must exist) or
+    ids a plugin owns, such as a person in a genealogy notebook. `control` is
+    the search that should have succeeded on the same surface and did; without
+    one, an empty result cannot be told from a search that silently failed.
 
     `absent_from` scopes an absence assertion (corpus | named_surfaces |
     world); anything beyond `corpus` must name the surfaces the desk can
@@ -133,10 +141,19 @@ def add_passed(
                 f"absent_from '{absent_from}' asserts more than this corpus; name the "
                 "surfaces checked (--surface, repeatable) or scope it to 'corpus'"
             )
+    refs = list(dict.fromkeys(str(r).strip() for r in (about or []) if str(r).strip()))
+    for ref in refs:
+        if _FLIP_ID.match(ref) and pages.find_by_id(root, ref) is None:
+            raise SystemExit(f"--about {ref}: no such entity in this notebook")
+    control = (control or "").strip()
     row: dict = {"ts": util.utc_now(), "text": text}
     if url:
         row["url"] = url
     row["reason"] = reason
+    if refs:
+        row["about"] = refs
+    if control:
+        row["control"] = control
     if absent_from:
         row["absent_from"] = absent_from
     if named:
@@ -146,7 +163,8 @@ def add_passed(
     # passed.jsonl feeds no generated view; like a log event, nothing to recount.
     _finish(root, changed=())
     events.emit(root, "pass.add", text=text, reason=reason, url=url,
-                absent_from=absent_from, surfaces=named)
+                absent_from=absent_from, surfaces=named,
+                about=refs or None, control=control or None)
     return row
 
 
