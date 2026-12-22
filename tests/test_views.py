@@ -659,7 +659,9 @@ def test_a_hand_deleted_page_is_picked_up_too(tmp_path):
     ledgers.log_event(root, "populate the cache")
     assert "2 questions" in pages.read_page(root / "index.md").body
 
-    next(iter((root / "questions").glob("*.md"))).unlink()
+    # Skip index.md: glob order is the filesystem's, and deleting the generated
+    # listing instead of a question tests nothing.
+    next(p for p in (root / "questions").glob("*.md") if p.name != "index.md").unlink()
     ledgers.log_event(root, "an unrelated log line")
 
     assert "1 question, 1 open" in pages.read_page(root / "index.md").body
