@@ -6,6 +6,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+- README has a Credits section naming the projects whose ideas flip uses, and what came from each.
+
 ## [0.30.0] — 2026-12-22
 
 A week of agents working in real notebooks, read back from their session logs.
