@@ -295,6 +295,19 @@ payload size by 98.5% and 95.7% on the 2-source demo notebook (15.2 KB raw) and
 by 99.7% and 98.7% on a synthetic 40-source / 60-claim multi-session notebook
 (241.5 KB raw).
 
+## Credits
+
+A notebook of linked Markdown pages that an agent keeps up follows
+[Andrej Karpathy's LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), and its files follow the
+[Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format), introduced by Google. The marker block that
+points a repository's agents at an exported bundle is [OpenWiki](https://github.com/langchain-ai/openwiki)'s, by LangChain.
+[How flip relates to them](docs/wiki-alignment.md) covers what flip adds: custody, grading and corroboration.
+
+`flip pass --control`, a search you know should succeed run beside one that found nothing, reached flip from family-history notebooks
+that follow Will Hubbard's [AI coding agents for genealogy](https://willhubbard.com/posts/ai-coding-agents-for-genealogy).
+
+The wider survey behind the format is at the top of [SPEC.md](SPEC.md). The ideas are theirs; flip's code is its own.
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md) — plugin and CLI installation,
