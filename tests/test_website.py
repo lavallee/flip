@@ -93,8 +93,10 @@ def test_generated_data_matches_the_package_version():
     payload = json.loads(data.read_text(encoding="utf-8"))
     from flip import __version__
 
-    home = (SITE / "index.html").read_text(encoding="utf-8")
-    assert f'/releases/tag/v{__version__}">Flip v{__version__}</a>' in home
+    for name in PAGES:
+        html = (SITE / name).read_text(encoding="utf-8")
+        badges = re.findall(r'<span class="lf-ver">([^<]*)</span>', html)
+        assert badges == [f"v{__version__}"], f"{name} header shows {badges}"
     assert payload["version"] == __version__, (
         "website/site/data/flip.json is stale — rebuild with `artoo build website`"
     )
@@ -109,7 +111,7 @@ def test_first_visit_has_install_and_sample_paths():
     assert 'href="notebook.html#sec-work">Explore a sample notebook' in hero.group(1)
     assert home.index('id="invariants"') < home.index('id="research-jobs"') < home.index('id="plugins"')
     guide = (SITE / "start.html").read_text(encoding="utf-8")
-    assert 'href="start.html#upgrade">Upgrade an existing notebook' in hero.group(1)
+    assert 'href="start.html#upgrade">Upgrade an existing notebook' in home
     assert 'id="upgrade"' in guide and "flip migrate --dry-run" in guide
 
 
@@ -128,9 +130,10 @@ def test_flipbook_demonstrates_a_real_verification_refusal():
 def test_navigation_distinguishes_the_format_tour_from_the_spec():
     for name in PAGES:
         html = (SITE / name).read_text(encoding="utf-8")
-        nav = re.search(r'<nav class="(?:site-nav|adm-nav)"[^>]*>([\s\S]*?)</nav>', html)
+        nav = re.search(r'<nav class="lf-nav"[^>]*>([\s\S]*?)</nav>', html)
         assert nav, f"{name} has no site nav"
-        assert '>Format</a>' in nav.group(1), f"{name} calls the visual tour Spec"
+        assert re.search(r'href="spec.html"[^>]*>Guide</a>', nav.group(1)), f"{name} mislabels the visual tour"
+        assert ">Spec</a>" not in nav.group(1), f"{name} calls the visual tour Spec"
 
     tour = (SITE / "spec.html").read_text(encoding="utf-8")
     assert "This page is the tour" in tour

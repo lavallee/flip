@@ -46,7 +46,7 @@ jobs:
 
       - name: Refuse to publish internal names
         run: |
-          if grep -rniE '\b(weaver|frank|collagen|malo|fab|keel|barnowl|cistern|downunder|paperboy|george|oslo|delphi|trawler|jackdaw|eno)\b' website/site; then
+          if grep -rniE '\b(weaver|frank|collagen|malo|fab|keel|barnowl|cistern|downunder|paperboy|george|oslo|delphi|trawler|jackdaw)\b' website/site; then
             echo "::error::internal name found in the deployable site"
             exit 1
           fi

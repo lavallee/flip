@@ -5,26 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Interactive Evidence Explorer — flip</title>
 <meta name="description" content="Click any claim in a real flip notebook to trace its backing source, pinned passage bytes, deterministic grade derivation, and copyable CLI commands. 100% client-side, zero install.">
-<link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="text/plain" href="llms.txt" title="LLM-friendly documentation">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lyra Forge OSS">
 <meta property="og:title" content="Interactive Evidence Explorer — flip">
 <meta property="og:description" content="2-click proof: click a verified or asserted claim to inspect its pinned passage, deterministic source grade derivation, and exact flip CLI commands.">
 <meta property="og:url" content="https://lavallee.github.io/flip/demo.html">
-<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Interactive Evidence Explorer — flip">
 <meta name="twitter:description" content="Trace a claim to its captured bytes, passage pin, and deterministic grade derivation in your browser.">
 <link rel="stylesheet" href="admiralty-oss.css">
 <style>
-  .adm-ver a { color: inherit; text-decoration: none; }
-  .adm-ver a:hover { color: var(--white); text-decoration: underline; }
-  .adm-nav-links a[aria-current="page"] { color: var(--white); text-decoration: underline; text-decoration-color: var(--magenta-d); text-underline-offset: 0.3em; }
+  .adm-main .adm-btn-ghost { color: var(--ink); border-color: var(--rule); }
   .demo-hero { padding: 36px 0 40px; }
   .demo-hero h1 { font-size: clamp(32px, 4.6vw, 50px); max-width: 24ch; }
   .demo-hero .adm-lede { margin-bottom: 20px; font-size: 17.5px; }
   .demo-quick-picks { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .demo-quick-label { font: 500 12px/1.2 var(--data); text-transform: uppercase; letter-spacing: 0.06em; color: var(--mist); margin-right: 4px; }
+  .demo-quick-label { font: 500 12px/1.2 var(--data); color: var(--mist); margin-right: 4px; }
   .demo-chip {
     background: var(--watch);
     color: var(--white);
@@ -62,8 +58,6 @@
   }
   .demo-col-title {
     font: 600 12px/1.3 var(--data);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--muted);
     margin: 0;
   }
@@ -92,7 +86,6 @@
     background: var(--surface);
     color: var(--ink);
     border: 1px solid var(--rule);
-    border-left: 3px solid var(--rule);
     border-radius: var(--radius);
     padding: 14px 16px;
     cursor: pointer;
@@ -103,7 +96,6 @@
   .demo-item-btn[aria-current="true"] {
     background: var(--surface-tint);
     border-color: var(--accent);
-    border-left-color: var(--accent);
   }
   .demo-item-top {
     display: flex;
@@ -122,8 +114,6 @@
     align-items: center;
     gap: 5px;
     font: 600 11px/1.2 var(--data);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     padding: 2px 7px;
     border-radius: 3px;
     border: 1px solid currentColor;
@@ -162,7 +152,7 @@
     font: 400 12.5px/1.45 var(--text);
     color: var(--muted);
   }
-  .demo-reopen strong { color: var(--ink); font-family: var(--data); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .demo-reopen strong { color: var(--ink); font-family: var(--data); font-size: 11.5px; }
 
   /* Right column: Evidence inspector */
   .demo-inspector {
@@ -210,15 +200,11 @@
     font-size: 14.5px;
     line-height: 1.5;
     background: var(--surface-tint);
-    border-left: 3px solid var(--stbd);
   }
-  .demo-verdict.is-asserted { border-left-color: var(--port); }
   .demo-verdict strong { color: var(--ink); }
 
   .demo-subhead {
     font: 600 11.5px/1.3 var(--data);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--muted);
     margin: 22px 0 10px;
     display: flex;
@@ -265,8 +251,6 @@
   }
   .demo-raw-line.is-pinned {
     background: rgba(240, 106, 168, 0.16);
-    border-left: 3px solid var(--magenta-d);
-    padding-left: 11px;
   }
   .demo-raw-line.is-pinned .demo-raw-ln { color: var(--magenta-d); font-weight: 600; }
   .demo-pin-meta {
@@ -312,8 +296,6 @@
   .demo-axis-k {
     display: block;
     font: 500 11px/1.2 var(--data);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--muted);
     margin-bottom: 3px;
   }
@@ -342,33 +324,40 @@
   }
   .adm-panel-body [hidden] { display: none; }
 </style>
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/flip/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/flip/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body>
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">flip</span></a> <span class="lf-ver">v0.30.0</span></div>
+    <div class="lf-links">
+      <a href="start.html">Quickstart</a>
+      <a href="demo.html" aria-current="page">Demo</a>
+      <a href="spec.html">Guide</a>
+      <a href="index.html#compare">Compare</a>
+      <a href="https://github.com/lavallee/flip">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
+  </div>
+</header>
+<!-- /lf:header -->
 
 <div class="adm-hero-band">
   <div class="adm-wrap">
-    <nav class="adm-nav" aria-label="Primary">
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-        <a class="adm-brand" href="index.html">
-          <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">
-          <span class="adm-brand-name">flip</span>
-        </a>
-        <span class="adm-ver"><a data-release href="https://github.com/lavallee/flip/releases/tag/v0.28.0">Flip v0.28.0</a></span>
-      </div>
-      <div class="adm-nav-links">
-        <a href="start.html">Quick start</a>
-        <a href="demo.html" aria-current="page">Evidence demo</a>
-        <a href="notebook.html">Sample notebook</a>
-        <a href="flipbook.html">Replay</a>
-        <a href="spec.html">Format</a>
-        <a href="https://github.com/lavallee/flip">GitHub</a>
-        <a href="llms.txt">llms.txt</a>
-        <button class="adm-theme-btn" type="button" id="theme-toggle" aria-label="Toggle day or night reading theme">Night</button>
-      </div>
-    </nav>
 
     <header class="adm-hero demo-hero">
-      <p class="adm-eyebrow">Interactive Evidence Explorer · Zero-Install · Offline-First</p>
       <h1>Trace any claim to its captured bytes.</h1>
       <p class="adm-lede">Pre-loaded with the real <code>metro-bus-otp</code> notebook from <code>examples/public-notebook-demo/notebook/</code>. Click a claim or question below to highlight its backing source, exact pinned passage (<code>F1§annual-2023-2025</code>), deterministic grade derivation, and copyable CLI commands.</p>
       <div class="demo-quick-picks" role="group" aria-label="Quick claim presets">
@@ -504,37 +493,6 @@ VERIFIED
   </div>
 </main>
 
-<footer class="adm-footer" aria-label="Lyra Forge OSS family">
-  <div class="adm-wrap">
-    <div class="adm-footer-top">
-      <a class="adm-footer-brand" href="https://lyra-forge.com">
-        <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
-        <span>Lyra Forge OSS</span>
-      </a>
-      <ul class="adm-siblings" aria-label="Tier 1 open source tools">
-        <li><a href="https://lavallee.github.io/somm/">somm</a></li>
-        <li><a href="https://lavallee.github.io/milton/">milton</a></li>
-        <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
-        <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
-        <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
-        <li><a href="https://lavallee.github.io/spindle/">spindle</a></li>
-        <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
-        <li><a href="https://lavallee.github.io/flip/" aria-current="page">flip</a></li>
-        <li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li>
-        <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
-      </ul>
-    </div>
-    <div class="adm-footer-meta">
-      <span>MIT License · Built by <a href="https://github.com/lavallee">Marc Lavallee</a></span>
-      <span>
-        <a href="https://lyra-forge.com">lyra-forge.com</a> ·
-        <a href="https://lavallee.github.io/">lavallee.github.io</a> ·
-        <a href="https://github.com/lavallee/flip">GitHub</a> ·
-        <a href="llms.txt">llms.txt</a>
-      </span>
-    </div>
-  </div>
-</footer>
 
 <script>
 (function () {
@@ -938,23 +896,6 @@ VERIFIED
 
   // Theme toggle
   var root = document.documentElement;
-  var themeBtn = document.getElementById("theme-toggle");
-  var saved = null;
-  try { saved = localStorage.getItem("adm-theme"); } catch (e) {}
-  if (saved === "dark") { root.setAttribute("data-theme", "dark"); themeBtn.textContent = "Day"; }
-  themeBtn.addEventListener("click", function () {
-    var dark = root.getAttribute("data-theme") === "dark";
-    if (dark) {
-      root.removeAttribute("data-theme");
-      themeBtn.textContent = "Night";
-      try { localStorage.setItem("adm-theme", "light"); } catch (e) {}
-    } else {
-      root.setAttribute("data-theme", "dark");
-      themeBtn.textContent = "Day";
-      try { localStorage.setItem("adm-theme", "dark"); } catch (e) {}
-    }
-  });
-
   // Copy buttons (reads current data-copy dynamically)
   document.querySelectorAll(".adm-copy-btn").forEach(function (copyBtn) {
     copyBtn.addEventListener("click", function () {
@@ -987,5 +928,23 @@ VERIFIED
   selectClaim("C1");
 })();
 </script>
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="notebook.html">Sample notebook</a><a href="flipbook.html">Replay</a><a href="https://github.com/lavallee/flip">Source</a><a href="https://pypi.org/project/flip-notebook/">PyPI</a><a href="https://github.com/lavallee/flip/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/flip/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/flip/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/" aria-current="page">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>flip is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>
