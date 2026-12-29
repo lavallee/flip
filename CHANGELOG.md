@@ -7,6 +7,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Documentation
+- The site uses the shared Lyra Forge header, footer, type and colours on every page.
 - README has a Credits section naming the projects whose ideas flip uses, and what came from each.
 
 ## [0.30.0] — 2026-12-22
